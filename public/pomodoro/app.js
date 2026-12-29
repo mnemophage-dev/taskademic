@@ -1,18 +1,3 @@
-// Local browser date as "YYYY-MM-DD" (never uses toISOString() or server clock).
-function getLocalToday() {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
-
-function formatTime(totalSeconds) {
-  const mins = Math.floor(totalSeconds / 60);
-  const secs = totalSeconds % 60;
-  return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
-}
-
 function initFocusTimer() {
   const root = document.getElementById("focus-timer");
   if (!root) return;
@@ -31,21 +16,11 @@ function initFocusTimer() {
   let currentMinutes = config.focusMinutes;
   let intervalId = null;
 
-  // Uses the uploaded chime file served from public/bell.wav.
-  const bellSound = new Audio("/bell.wav");
-  bellSound.preload = "auto";
-
-  function playBell() {
-    bellSound.currentTime = 0;
-    bellSound.play().catch(() => {
-      // Ignore browser autoplay blocks if the tab wasn't interacted with.
-    });
-  }
-
   root.innerHTML = `
     <div>
       <p id="timer-phase">Focus (Round 1 of ${config.roundsBeforeLongBreak})</p>
       <h2 id="timer-display">${formatTime(remainingSeconds)}</h2>
+      <p id="timer-streak" data-streak>Streak: ...</p>
       <p id="timer-status">Ready.</p>
       <button id="timer-start" type="button">Start</button>
       <button id="timer-reset" type="button">Reset</button>
@@ -101,26 +76,16 @@ function initFocusTimer() {
     let nextStatus = "Running...";
 
     if (phase === "focus") {
-      const doneOn = getLocalToday();
       completedRounds += 1;
-
-      // Notify the rest of the app using the agreed session fields.
-      window.dispatchEvent(
-        new CustomEvent("focus:complete", {
-          detail: {
-            done: true,
-            done_on: doneOn,
-            minutes: currentMinutes,
-          },
-        })
-      );
+      const { session, sessions } = saveFinishedSession("Focus session", currentMinutes);
+      refreshStreak(sessions);
 
       if (completedRounds % config.roundsBeforeLongBreak === 0) {
         phase = "long-break";
-        nextStatus = `Round ${completedRounds} complete (${doneOn}). Long break started!`;
+        nextStatus = `Round ${completedRounds} complete (${session.done_on}). Long break started!`;
       } else {
         phase = "short-break";
-        nextStatus = `Focus complete (${doneOn}). Short break started!`;
+        nextStatus = `Focus complete (${session.done_on}). Short break started!`;
       }
     } else {
       phase = "focus";
@@ -171,6 +136,7 @@ function initFocusTimer() {
   });
 
   render();
+  refreshStreak();
 }
 
 document.addEventListener("DOMContentLoaded", initFocusTimer);

@@ -1,4 +1,5 @@
-from flask import Flask
+from flask import Flask, jsonify, request
+from streak import get_streak
 
 app = Flask(__name__, static_folder="public", static_url_path="")
 
@@ -18,6 +19,16 @@ def home():
   </body>
 </html>
 """
+
+
+@app.route("/api/streak", methods=["POST"])
+def streak():
+    data = request.get_json(silent=True) or {}
+    sessions = data.get("sessions", [])
+    today = data.get("today")
+    if not today:
+        return jsonify({"error": "today is required"}), 400
+    return jsonify({"streak": get_streak(sessions, today)})
 
 
 if __name__ == "__main__":
