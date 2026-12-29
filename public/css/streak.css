@@ -1,0 +1,108 @@
+/*
+ * Module 2: the seven-day streak lights in the top bar.
+ *
+ * The lights use the same page colours as desk.css (wood, lamp, cream), so the
+ * widget looks like part of the desk rather than a separate card.
+ * index.html provides <ol id="streak" class="streak">; js/streak.js fills it
+ * with one <li> per weekday, Sunday first (su mo tu we th fr sa).
+ */
+
+.streak {
+  /* Bigger lights so the week is readable at a glance from across the desk. */
+  --streak-dot-size: clamp(17px, 1.6vw, 20px);
+
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  /* Wide spacing on desktop, still fitting on one line on a small phone. */
+  gap: clamp(14px, 2.4vw, 34px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.streak-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 11px;
+  min-width: 26px;
+}
+
+/* Small lowercase abbreviation above each light: su, mo, tu, ... */
+.streak-label {
+  font-family: Nunito, system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: .2em;
+  /* Cancel the extra space after the last letter so the label sits centred. */
+  margin-right: -.2em;
+  text-transform: lowercase;
+  color: rgba(244, 230, 210, .45);
+  transition: color .25s ease;
+}
+
+/* Dark, unlit light for a day without a finished session. */
+.streak-dot {
+  width: var(--streak-dot-size);
+  height: var(--streak-dot-size);
+  border-radius: 50%;
+  background: rgba(244, 230, 210, .10);
+  border: 1px solid rgba(244, 230, 210, .14);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, .35);
+  transition: background .25s ease, border-color .25s ease, box-shadow .25s ease;
+}
+
+/* Today's label is always bright so the current day is easy to find. */
+.streak-day.is-today .streak-label {
+  color: var(--cream);
+}
+
+/*
+ * A finished session that day lights the dot: 65% wordmark cream mixed with
+ * 35% gold, so it still reads as the logo colour but glows clearly golden.
+ * Halo and border use the same colour so the whole light matches.
+ */
+.streak-day.is-lit .streak-dot {
+  background: var(--light-on);   /* 65% cream + 35% gold, set in desk.css */
+  border-color: var(--light-on);
+  box-shadow:
+    0 0 9px 2px rgba(240, 211, 162, .82),
+    0 0 28px 10px rgba(240, 211, 162, .36),
+    0 0 56px 20px rgba(240, 211, 162, .15);
+}
+
+.streak-day.is-lit .streak-label {
+  color: var(--cream);
+}
+
+/* Module 5: a day forfeited by focus mode stays dark with a muted coral rim. */
+.streak-day.is-lost .streak-dot {
+  border-color: rgba(231, 150, 120, .55);
+  background: rgba(231, 150, 120, .10);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, .35);
+}
+
+.streak-day.is-lost .streak-label {
+  color: rgba(231, 150, 120, .8);
+}
+
+/* On narrow screens tighten the gaps so seven larger lights fit one row. */
+@media (max-width: 800px) {
+  .streak {
+    gap: clamp(10px, 4vw, 22px);
+  }
+
+  .streak-day {
+    min-width: 24px;
+  }
+}
+
+/* Respect visitors who ask for less animation. */
+@media (prefers-reduced-motion: reduce) {
+  .streak-label,
+  .streak-dot {
+    transition: none;
+  }
+}

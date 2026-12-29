@@ -1,4 +1,3 @@
-```html
 <!doctype html>
 <html lang="en">
 <head>
@@ -8,6 +7,8 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Nunito:wght@500;800&display=swap">
   <link rel="stylesheet" href="/css/desk.css">
+  <link rel="stylesheet" href="/css/streak.css">
+  <link rel="stylesheet" href="/css/panels.css">
 </head>
 <body>
   <header class="topbar">
@@ -15,14 +16,56 @@
       <svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16h18v4H3zM4 11h15v4H4zM5 7l12-4 1.5 4z"/></svg>
       <h1>taskademic.</h1>
     </div>
+    <ol id="streak" class="streak" aria-label="This week's study streak"></ol>
+    <nav class="tools" aria-label="study tools">
+      <button class="tool" id="btn-timer" type="button" aria-label="Timers" title="Timers" aria-controls="timer-window" aria-expanded="false">
+        <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="7"/><path d="M12 9.5V13l2 1.5M3 6.5 6.5 3M21 6.5 17.5 3M7 18l-2 2.5M17 18l2 2.5"/></svg>
+      </button>
+      <button class="tool" id="btn-focus" type="button" aria-label="Focus mode" title="Focus mode" aria-controls="focus-window" aria-expanded="false">
+        <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+      </button>
+      <button class="tool" id="btn-test" type="button" aria-label="Test mode" title="Test mode" aria-controls="test-window" aria-expanded="false">
+        <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H6v17h12V4h-3M9 3h6v3H9zM9 13l2 2 4-4"/></svg>
+      </button>
+      <button class="tool" id="btn-schedule" type="button" aria-label="Schedule" title="Schedule" aria-controls="schedule-window" aria-expanded="false">
+        <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/></svg>
+      </button>
+    </nav>
   </header>
-
+  
   <div class="workspace" id="workspace">
     <main class="desk" id="desk" aria-live="polite">
       <svg width="72" height="72" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="12" r="9"/><circle cx="10.5" cy="12" r="6"/><path d="M19 9h1.5a3 3 0 0 1 0 6H19M8 12c0-3 5-3 5 0s-3 2.5-3 .8"/></svg>
       <p>open a file from the left<br>or right to start</p>
     </main>
+    <button class="side-handle handle-left" id="handle-files" type="button"
+            aria-controls="panel-files" aria-expanded="false"
+            aria-label="Open your files" title="your files">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+    </button>
+    <aside class="side-panel panel-left" id="panel-files"
+           aria-label="Your files" aria-hidden="true" inert>
+      <div class="panel-head">
+        <h2 class="panel-title">your files</h2>
+        <button class="panel-close" type="button" aria-label="Close your files">&times;</button>
+      </div>
+      <div class="panel-content">
+        <div class="dropzone" id="files-dropzone">
+          <input type="file" id="files-input" multiple hidden>
+          <div class="panel-empty" id="files-empty">
+            <svg width="68" height="68" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="12" r="9"/><circle cx="10.5" cy="12" r="6"/><path d="M19 9h1.5a3 3 0 0 1 0 6H19M8 12c0-3 5-3 5 0s-3 2.5-3 .8"/></svg>
+            <p>still brewing . . . check back soon</p>
+          </div>
+          <ul class="file-list" id="files-list" aria-label="Uploaded files" hidden></ul>
+          <button class="upload-btn" id="files-upload-btn" type="button">upload files</button>
+        </div>
+      </div>
+    </aside>
   </div>
+
+  <script src="/shared.js" defer></script>
+  <script src="/js/streak.js" defer></script>
+  <script src="/js/panels.js" defer></script>
+
 </body>
 </html>
-```

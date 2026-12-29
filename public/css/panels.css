@@ -1,0 +1,554 @@
+/*
+ * body (flex column)
+ *   header.topbar
+ *   .workspace (position: relative, flex: 1)
+ *     main.desk                 <- middle "open file" area
+ *     button.side-handle x2     <- edge tabs with chevrons
+ *     aside.side-panel x2       <- left "your files", right "made for you"/"assistant"
+ *
+ * The panels live inside .workspace, so they start below the header and slide
+ * over the desk from the left and right edges. Colours come from desk.css
+ * (:root variables) so the panels follow the same desk theme.
+ */
+
+/* Keep the browser's hidden attribute stronger than our display rules. */
+[hidden] {
+  display: none !important;
+}
+
+/* --------------------------------------------------------------------------
+ * Workspace + middle desk
+ * ------------------------------------------------------------------------ */
+
+.workspace {
+  /* Shared panel measurements, reused by the panels and the moving handles. */
+  --panel-width: min(430px, calc(100vw - 56px));
+  --panel-gap: 20px;
+  --handle-gap: 8px;
+  --panel-ease: cubic-bezier(.22, .8, .25, 1);
+
+  position: relative;
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  min-height: 0;
+  /* Closed panels sit off-screen; clip them so they can't add a scrollbar. */
+  overflow: hidden;
+}
+
+/*
+ * desk.css gives .desk flex: 1 for the old header+main+footer column.
+ * Inside the workspace flex row we keep its 760px cap and centre it, while
+ * still letting it stretch vertically to fill the space under the header.
+ */
+.workspace > .desk {
+  flex: 0 1 auto;
+  margin: 0 0 36px;
+}
+
+/* When a file is open the desk becomes a scrollable reader card. */
+.desk.has-file {
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  text-align: left;
+}
+
+/* --------------------------------------------------------------------------
+ * Edge handles (the tall pill buttons with chevrons)
+ * ------------------------------------------------------------------------ */
+
+.side-handle {
+  position: absolute;
+  top: 50%;
+  z-index: 30;
+  width: 42px;
+  height: 112px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  transform: translateY(-50%);
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  background: rgba(24, 17, 13, .82);
+  color: var(--cream);
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  transition:
+    left .34s var(--panel-ease),
+    right .34s var(--panel-ease),
+    border-color .2s ease,
+    background .2s ease;
+}
+
+.side-handle:hover,
+.side-handle:focus-visible {
+  border-color: rgba(244, 230, 210, .55);
+  background: rgba(34, 24, 18, .92);
+  outline: none;
+}
+
+.side-handle svg {
+  width: 19px;
+  height: 19px;
+  transition: transform .28s var(--panel-ease);
+}
+
+/* Closed: sit at the viewport edges. */
+.handle-left { left: 4px; }
+.handle-right { right: 4px; }
+
+/*
+ * Open: move to the outer edge of the open panel so the same button closes it.
+ * The chevron flips to point back toward the edge of the screen.
+ */
+.handle-left.is-open {
+  left: calc(var(--panel-gap) + var(--panel-width) + var(--handle-gap));
+}
+.handle-right.is-open {
+  right: calc(var(--panel-gap) + var(--panel-width) + var(--handle-gap));
+}
+.side-handle.is-open svg {
+  transform: rotate(180deg);
+}
+
+/* --------------------------------------------------------------------------
+ * Sliding side panels
+ * ------------------------------------------------------------------------ */
+
+.side-panel {
+  position: absolute;
+  top: 0;
+  bottom: 24px;
+  z-index: 20;
+  width: var(--panel-width);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 28px 24px 24px;
+  border: 1px solid var(--edge);
+  border-radius: 28px;
+  background:
+    linear-gradient(180deg, rgba(28, 20, 15, .95), rgba(18, 12, 9, .93));
+  box-shadow:
+    0 28px 70px rgba(0, 0, 0, .48),
+    inset 0 1px 0 rgba(244, 230, 210, .05);
+  backdrop-filter: blur(14px);
+  /* Hidden off-screen panels must not be visible or reachable by Tab. */
+  visibility: hidden;
+  transition:
+    transform .34s var(--panel-ease),
+    visibility 0s linear .34s;
+  will-change: transform;
+}
+
+.panel-left {
+  left: var(--panel-gap);
+  transform: translateX(calc(-100% - var(--panel-gap) - 16px));
+}
+
+.panel-right {
+  right: var(--panel-gap);
+  transform: translateX(calc(100% + var(--panel-gap) + 16px));
+}
+
+.side-panel.is-open {
+  transform: translateX(0);
+  visibility: visible;
+  transition:
+    transform .34s var(--panel-ease),
+    visibility 0s linear 0s;
+}
+
+.panel-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.panel-title {
+  margin: 0;
+  font: 400 30px/1.2 "Bagel Fat One", system-ui, sans-serif;
+  letter-spacing: var(--tracking);
+  color: var(--cream);
+}
+
+/* Close button only appears on narrow screens where the edge handle hides. */
+.panel-close {
+  display: none;
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  place-items: center;
+  border: 1px solid var(--edge);
+  border-radius: 50%;
+  background: rgba(0, 0, 0, .18);
+  color: var(--cream);
+  font: 500 26px/1 Nunito, system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.panel-close:hover,
+.panel-close:focus-visible {
+  border-color: rgba(244, 230, 210, .55);
+  outline: none;
+}
+
+.panel-content {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.panel-view {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.dropzone {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 18px;
+  border: 1px dashed rgba(244, 230, 210, .28);
+  border-radius: 22px;
+  background: rgba(0, 0, 0, .10);
+  transition: border-color .2s ease, background .2s ease;
+}
+
+/* Highlight while a file is dragged over the left dropzone. */
+.dropzone.is-dragover {
+  border-color: var(--cream);
+  background: rgba(244, 230, 210, .06);
+}
+
+.panel-empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  padding: 12px;
+  text-align: center;
+}
+
+.panel-empty svg {
+  flex: 0 0 auto;
+  color: var(--muted);
+  opacity: .88;
+}
+
+.panel-empty p {
+  margin: 0;
+  max-width: 24ch;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.9;
+  letter-spacing: .09em;
+}
+
+/* --------------------------------------------------------------------------
+ * File lists (uploaded + generated) and the upload button
+ * ------------------------------------------------------------------------ */
+
+.file-list {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.file-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  background: rgba(244, 230, 210, .055);
+  color: var(--cream);
+  font: 800 14px/1.3 Nunito, system-ui, sans-serif;
+  letter-spacing: .03em;
+  text-align: left;
+  cursor: pointer;
+  transition: background .2s ease, border-color .2s ease;
+}
+
+.file-item:hover,
+.file-item:focus-visible {
+  background: rgba(244, 230, 210, .10);
+  border-color: var(--edge);
+  outline: none;
+}
+
+/* The file currently shown in the middle desk. */
+.file-item.is-active {
+  background: rgba(244, 230, 210, .13);
+  border-color: rgba(244, 230, 210, .45);
+}
+
+.file-badge {
+  flex: 0 0 auto;
+  min-width: 38px;
+  padding: 4px 6px;
+  border-radius: 7px;
+  background: var(--light-on);
+  color: #1b100b;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .08em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.file-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.upload-btn {
+  flex: 0 0 auto;
+  align-self: center;
+  margin-top: 14px;
+  padding: 11px 24px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--cream);
+  color: #1b100b;
+  font: 800 13px/1 Nunito, system-ui, sans-serif;
+  letter-spacing: .08em;
+  cursor: pointer;
+  transition: transform .15s ease, box-shadow .2s ease;
+}
+
+.upload-btn:hover,
+.upload-btn:focus-visible {
+  transform: translateY(-1px);
+  box-shadow:
+    0 0 0 3px rgba(244, 230, 210, .18),
+    0 0 24px rgba(244, 230, 210, .22);
+  outline: none;
+}
+
+.upload-btn:active {
+  transform: translateY(0);
+}
+
+/* --------------------------------------------------------------------------
+ * Right panel tab switcher ("made for you" / "assistant")
+ * ------------------------------------------------------------------------ */
+
+.panel-tabs {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 12px;
+}
+
+.panel-tab {
+  flex: 1;
+  padding: 12px 10px;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  background: rgba(0, 0, 0, .18);
+  color: var(--cream);
+  font: 800 13px/1 Nunito, system-ui, sans-serif;
+  letter-spacing: .04em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background .2s ease, color .2s ease, border-color .2s ease;
+}
+
+.panel-tab:hover,
+.panel-tab:focus-visible {
+  border-color: rgba(244, 230, 210, .5);
+  outline: none;
+}
+
+/* Active tab is the solid cream pill from the mockup. */
+.panel-tab.is-active {
+  background: var(--cream);
+  border-color: var(--cream);
+  color: #1b100b;
+}
+
+/* --------------------------------------------------------------------------
+ * Open-file view in the middle desk
+ * ------------------------------------------------------------------------ */
+
+.open-file {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.open-file-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 24px 28px 18px;
+  border-bottom: 1px solid rgba(244, 230, 210, .10);
+}
+
+.open-file-source {
+  margin: 0 0 6px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+}
+
+.open-file-title {
+  margin: 0;
+  color: var(--cream);
+  font: 400 28px/1.25 "Bagel Fat One", system-ui, sans-serif;
+  letter-spacing: var(--tracking);
+  overflow-wrap: anywhere;
+}
+
+.open-file-close {
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--edge);
+  border-radius: 50%;
+  background: rgba(0, 0, 0, .18);
+  color: var(--cream);
+  font: 500 24px/1 Nunito, system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.open-file-close:hover,
+.open-file-close:focus-visible {
+  border-color: rgba(244, 230, 210, .55);
+  outline: none;
+}
+
+.open-file-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 22px 28px 28px;
+  color: var(--cream);
+}
+
+/* Plain text / markdown / generated study notes. */
+.open-file-text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--cream);
+  font: 500 15px/1.8 Nunito, system-ui, sans-serif;
+  letter-spacing: .03em;
+  tab-size: 2;
+}
+
+.open-file-image {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+  border-radius: 12px;
+}
+
+.open-file-frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 480px;
+  border: 0;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.open-file-note {
+  margin: 0;
+  padding: 36px 12px;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.9;
+  letter-spacing: .09em;
+  text-align: center;
+}
+
+/* --------------------------------------------------------------------------
+ * Narrow screens (same 800px breakpoint as desk.css)
+ * ------------------------------------------------------------------------ */
+
+@media (max-width: 800px) {
+  .workspace {
+    --panel-width: calc(100vw - 24px);
+    --panel-gap: 12px;
+  }
+
+  .side-panel {
+    padding: 24px 18px 20px;
+    border-radius: 24px;
+  }
+
+  .panel-title {
+    font-size: 28px;
+  }
+
+  /* The close button replaces the edge handle while a panel is open. */
+  .panel-close {
+    display: inline-grid;
+  }
+
+  .side-handle.is-open {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* When a full-width panel is open there is no room beside it for the other
+     edge handle, so hide both handles and rely on the panel's x button. */
+  .workspace.has-open-panel .side-handle {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .open-file-head {
+    padding: 20px 20px 16px;
+  }
+
+  .open-file-title {
+    font-size: 24px;
+  }
+
+  .open-file-body {
+    padding: 18px 20px 24px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .side-panel,
+  .side-handle,
+  .side-handle svg {
+    transition: none;
+  }
+}
