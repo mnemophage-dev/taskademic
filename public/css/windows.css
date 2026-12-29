@@ -1,0 +1,475 @@
+/*
+ * Layout
+ * ------
+ * Every header tool button (alarm clock, lock, test, calendar) opens one
+ * .tool-window inside .workspace. On desktop these sit on the right like the
+ * side panel, in a see-through dark-brown glass card; on narrow screens they
+ * stretch across the workspace. Only one is open at a time (js/windows.js).
+ *
+ * Timer window 
+ * -----------------------
+ * js/timer-window.js renders a picker into #timer-window-body and, after the
+ * user picks a timer, creates #focus-timer / #custom-timer / #stopwatch and
+ * calls initFocusTimer / initCustomTimer / initStopwatch. Those
+ * functions build their own markup, so the .timer-* rules at the bottom style
+ * that generated markup without changing timer files.
+ */
+
+/* --------------------------------------------------------------------------
+ * Shared floating tool window
+ * ------------------------------------------------------------------------ */
+
+.tool-window {
+  position: absolute;
+  top: 0;
+  right: var(--panel-gap);
+  bottom: 24px;
+  z-index: 26;
+  width: min(440px, calc(100vw - 56px));
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--edge);
+  border-radius: 28px;
+  /* See-through dark glass: the wood grain and lamp glow show through. */
+  background:
+    linear-gradient(180deg, rgba(28, 20, 15, .78), rgba(16, 10, 7, .82));
+  box-shadow:
+    0 28px 70px rgba(0, 0, 0, .48),
+    inset 0 1px 0 rgba(244, 230, 210, .06);
+  backdrop-filter: blur(16px) saturate(115%);
+  -webkit-backdrop-filter: blur(16px) saturate(115%);
+  visibility: hidden;
+  opacity: 0;
+  transform: translateX(calc(100% + var(--panel-gap) + 18px));
+  transition:
+    transform .34s var(--panel-ease),
+    opacity .22s ease,
+    visibility 0s linear .34s;
+  will-change: transform;
+}
+
+.tool-window.is-open {
+  visibility: visible;
+  opacity: 1;
+  transform: translateX(0);
+  transition:
+    transform .34s var(--panel-ease),
+    opacity .22s ease,
+    visibility 0s linear 0s;
+}
+
+/* A tool window overlays the right edge handle, so slide that handle away. */
+.workspace.has-tool-window .handle-right {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.window-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 28px 28px 16px;
+}
+
+.window-title {
+  margin: 0;
+  color: var(--cream);
+  font: 400 30px/1.15 "Bagel Fat One", system-ui, sans-serif;
+  letter-spacing: var(--tracking);
+  overflow-wrap: anywhere;
+}
+
+.window-close {
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--edge);
+  border-radius: 50%;
+  background: rgba(0, 0, 0, .18);
+  color: var(--cream);
+  font: 500 24px/1 Nunito, system-ui, sans-serif;
+  cursor: pointer;
+  transition: border-color .2s ease, background .2s ease;
+}
+
+.window-close:hover,
+.window-close:focus-visible {
+  border-color: rgba(244, 230, 210, .55);
+  background: rgba(244, 230, 210, .08);
+  outline: none;
+}
+
+.window-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0 28px 28px;
+  overflow: auto;
+}
+
+/* Header buttons: highlight whichever tool owns the open window. */
+.tool.is-active {
+  border-color: rgba(240, 211, 162, .78);
+  box-shadow:
+    0 0 0 2px rgba(240, 211, 162, .10),
+    0 0 22px rgba(240, 190, 112, .18);
+}
+
+/* --------------------------------------------------------------------------
+ * Module 4: timer picker
+ * ------------------------------------------------------------------------ */
+
+.timer-picker {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow: auto;
+  padding: 2px 2px 2px 0;
+}
+
+.timer-choice {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 16px;
+  border: 1px solid transparent;
+  border-radius: 16px;
+  background: rgba(244, 230, 210, .07);
+  color: var(--cream);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background .2s ease,
+    border-color .2s ease,
+    transform .16s ease;
+}
+
+.timer-choice:hover,
+.timer-choice:focus-visible {
+  background: rgba(244, 230, 210, .12);
+  border-color: var(--edge);
+  transform: translateY(-1px);
+  outline: none;
+}
+
+.timer-badge {
+  flex: 0 0 auto;
+  min-width: 56px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  background: var(--light-on);
+  color: #1b100b;
+  font: 800 12px/1 Nunito, system-ui, sans-serif;
+  letter-spacing: .06em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.timer-choice-label {
+  min-width: 0;
+  font: 800 15px/1.3 Nunito, system-ui, sans-serif;
+  letter-spacing: .04em;
+}
+
+/* Inline custom-minutes form shown when "custom timer" is clicked. */
+.timer-custom-form {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  background: rgba(0, 0, 0, .18);
+}
+
+.timer-custom-form label {
+  flex: 1;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .06em;
+}
+
+.timer-custom-form input {
+  width: 74px;
+  padding: 9px 10px;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  background: rgba(0, 0, 0, .25);
+  color: var(--cream);
+  font: 800 14px/1 Nunito, system-ui, sans-serif;
+  text-align: center;
+  outline: none;
+}
+
+.timer-custom-form input:focus {
+  border-color: rgba(244, 230, 210, .6);
+  box-shadow: 0 0 0 3px rgba(244, 230, 210, .1);
+}
+
+.timer-custom-start {
+  flex: 0 0 auto;
+  padding: 10px 16px;
+  border: 1px solid var(--cream);
+  border-radius: 999px;
+  background: var(--cream);
+  color: #1b100b;
+  font: 800 12px/1 Nunito, system-ui, sans-serif;
+  letter-spacing: .07em;
+  cursor: pointer;
+}
+
+.timer-custom-start:hover,
+.timer-custom-start:focus-visible {
+  box-shadow: 0 0 20px rgba(244, 230, 210, .22);
+  outline: none;
+}
+
+.timer-running {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.timer-back {
+  align-self: flex-start;
+  padding: 8px 14px;
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, .18);
+  color: var(--muted);
+  font: 800 11px/1 Nunito, system-ui, sans-serif;
+  letter-spacing: .08em;
+  cursor: pointer;
+  transition: color .2s ease, border-color .2s ease;
+}
+
+.timer-back:hover,
+.timer-back:focus-visible {
+  color: var(--cream);
+  border-color: rgba(244, 230, 210, .5);
+  outline: none;
+}
+
+.timer-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  padding: 2px 2px 4px 0;
+}
+
+.timer-panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.timer-main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 0 4px;
+  text-align: center;
+}
+
+.timer-main h2 {
+  margin: 4px 0 2px;
+  color: var(--cream);
+  font: 400 clamp(54px, 7vw, 72px)/1 "Bagel Fat One", system-ui, sans-serif;
+  letter-spacing: .05em;
+  text-shadow: 0 0 30px rgba(240, 190, 112, .22);
+}
+
+.timer-main p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.7;
+  letter-spacing: .07em;
+}
+
+#timer-phase {
+  color: var(--cream);
+  font-weight: 800;
+  letter-spacing: .1em;
+  text-transform: lowercase;
+}
+
+#timer-streak,
+#custom-streak,
+#sw-streak {
+  color: var(--light-on);
+  font-weight: 800;
+  letter-spacing: .07em;
+}
+
+#timer-status,
+#custom-status,
+#sw-status {
+  min-height: 3.2em;
+  max-width: 30ch;
+}
+
+.timer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.timer-btn {
+  padding: 11px 22px;
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, .2);
+  color: var(--cream);
+  font: 800 13px/1 Nunito, system-ui, sans-serif;
+  letter-spacing: .07em;
+  cursor: pointer;
+  transition:
+    transform .15s ease,
+    box-shadow .2s ease,
+    background .2s ease,
+    border-color .2s ease;
+}
+
+.timer-btn:hover,
+.timer-btn:focus-visible {
+  border-color: rgba(244, 230, 210, .5);
+  background: rgba(244, 230, 210, .08);
+  outline: none;
+}
+
+.timer-btn-primary {
+  border-color: var(--cream);
+  background: var(--cream);
+  color: #1b100b;
+}
+
+.timer-btn-primary:hover,
+.timer-btn-primary:focus-visible {
+  background: var(--cream);
+  transform: translateY(-1px);
+  box-shadow:
+    0 0 0 3px rgba(244, 230, 210, .16),
+    0 0 22px rgba(244, 230, 210, .2);
+}
+
+.timer-btn-ghost {
+  color: var(--muted);
+}
+
+.timer-panel label {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.4;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+/* Focus timer's second block holds the four settings inputs. */
+.timer-settings {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(244, 230, 210, .10);
+}
+
+.timer-settings label,
+.timer-main label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.timer-main label {
+  width: min(180px, 100%);
+  margin-top: 4px;
+  text-align: left;
+}
+
+.timer-panel input[type="number"] {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  background: rgba(0, 0, 0, .25);
+  color: var(--cream);
+  font: 800 14px/1.2 Nunito, system-ui, sans-serif;
+  outline: none;
+}
+
+.timer-panel input[type="number"]:focus {
+  border-color: rgba(244, 230, 210, .55);
+  box-shadow: 0 0 0 3px rgba(244, 230, 210, .1);
+}
+
+/* --------------------------------------------------------------------------
+ * Narrow screens (same 800px breakpoint as desk.css / panels.css)
+ * ------------------------------------------------------------------------ */
+
+@media (max-width: 800px) {
+  .tool-window {
+    left: 12px;
+    right: 12px;
+    top: 0;
+    bottom: 20px;
+    width: auto;
+    border-radius: 24px;
+    transform: translateX(calc(100% + 30px));
+  }
+
+  .tool-window.is-open {
+    transform: translateX(0);
+  }
+
+  .window-head {
+    padding: 24px 20px 14px;
+  }
+
+  .window-title {
+    font-size: 28px;
+  }
+
+  .window-body {
+    padding: 0 20px 22px;
+  }
+
+  /* Tool windows are full-width on phones, so no edge handles stay on top. */
+  .workspace.has-tool-window .side-handle {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .timer-settings {
+    gap: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tool-window,
+  .timer-choice,
+  .timer-btn,
+  .window-close,
+  .timer-back {
+    transition: none;
+  }
+}

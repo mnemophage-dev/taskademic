@@ -7,8 +7,7 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Nunito:wght@500;800&display=swap">
   <link rel="stylesheet" href="/css/desk.css">
-  <link rel="stylesheet" href="/css/streak.css">
-  <link rel="stylesheet" href="/css/panels.css">
+  <link rel="stylesheet" href="/css/streak.css">\n  <link rel="stylesheet" href="/css/panels.css">\n  <link rel="stylesheet" href="/css/windows.css">
 </head>
 <body>
   <header class="topbar">
@@ -32,7 +31,6 @@
       </button>
     </nav>
   </header>
-  
   <div class="workspace" id="workspace">
     <main class="desk" id="desk" aria-live="polite">
       <svg width="72" height="72" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="12" r="9"/><circle cx="10.5" cy="12" r="6"/><path d="M19 9h1.5a3 3 0 0 1 0 6H19M8 12c0-3 5-3 5 0s-3 2.5-3 .8"/></svg>
@@ -60,12 +58,89 @@
           <button class="upload-btn" id="files-upload-btn" type="button">upload files</button>
         </div>
       </div>
-    </aside>
+    </aside>\n\n    <button class="side-handle handle-right" id="handle-right" type="button"
+            aria-controls="panel-right" aria-expanded="false"
+            aria-label="Open made for you and assistant" title="made for you and assistant">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
+    </button>
+    <aside class="side-panel panel-right" id="panel-right"
+           aria-label="Made for you and assistant" aria-hidden="true" inert>
+      <div class="panel-head">
+        <h2 class="panel-title" id="right-title">made for you</h2>
+        <button class="panel-close" type="button" aria-label="Close panel">&times;</button>
+      </div>
+      <div class="panel-content">
+        <section class="panel-view" id="view-generated" role="tabpanel" aria-labelledby="tab-generated">
+          <div class="dropzone" id="generated-dropzone">
+            <div class="panel-empty" id="generated-empty">
+              <svg width="68" height="68" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="12" r="9"/><circle cx="10.5" cy="12" r="6"/><path d="M19 9h1.5a3 3 0 0 1 0 6H19M8 12c0-3 5-3 5 0s-3 2.5-3 .8"/></svg>
+              <p>still brewing . . . check back soon</p>
+            </div>
+            <ul class="file-list" id="generated-list" aria-label="Generated files" hidden></ul>
+          </div>
+        </section>
+        <section class="panel-view" id="view-assistant" role="tabpanel" aria-labelledby="tab-assistant" hidden>
+          <div class="dropzone">
+            <div class="panel-empty" id="assistant-empty">
+              <svg width="68" height="68" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="12" r="9"/><circle cx="10.5" cy="12" r="6"/><path d="M19 9h1.5a3 3 0 0 1 0 6H19M8 12c0-3 5-3 5 0s-3 2.5-3 .8"/></svg>
+              <p>still brewing . . . check back soon</p>
+            </div>
+          </div>
+        </section>
+      </div>
+      <div class="panel-tabs" role="tablist" aria-label="Right panel view">
+        <button class="panel-tab is-active" id="tab-generated" type="button"
+                role="tab" aria-selected="true" aria-controls="view-generated">made for you</button>
+        <button class="panel-tab" id="tab-assistant" type="button"
+                role="tab" aria-selected="false" aria-controls="view-assistant" tabindex="-1">assistant</button>
+      </div>
+    </aside>\n\n    <section class="tool-window timer-window" id="timer-window"
+             aria-label="Timers" aria-hidden="true" inert>
+      <div class="window-head">
+        <h2 class="window-title" id="timer-window-title">pick a timer</h2>
+        <button class="window-close" type="button" aria-label="Close timers" data-window-close>&times;</button>
+      </div>
+      <div class="window-body" id="timer-window-body"></div>
+    </section>
+    <section class="tool-window placeholder-window" id="test-window"
+             aria-label="Test mode" aria-hidden="true" inert>
+      <div class="window-head">
+        <h2 class="window-title">test mode</h2>
+        <button class="window-close" type="button" aria-label="Close test mode" data-window-close>&times;</button>
+      </div>
+      <div class="window-body">
+        <div class="dropzone">
+          <div class="panel-empty">
+            <svg width="68" height="68" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="12" r="9"/><circle cx="10.5" cy="12" r="6"/><path d="M19 9h1.5a3 3 0 0 1 0 6H19M8 12c0-3 5-3 5 0s-3 2.5-3 .8"/></svg>
+            <p>still brewing . . . check back soon</p>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="tool-window placeholder-window" id="schedule-window"
+             aria-label="Schedule" aria-hidden="true" inert>
+      <div class="window-head">
+        <h2 class="window-title">schedule</h2>
+        <button class="window-close" type="button" aria-label="Close schedule" data-window-close>&times;</button>
+      </div>
+      <div class="window-body">
+        <div class="dropzone">
+          <div class="panel-empty">
+            <svg width="68" height="68" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="12" r="9"/><circle cx="10.5" cy="12" r="6"/><path d="M19 9h1.5a3 3 0 0 1 0 6H19M8 12c0-3 5-3 5 0s-3 2.5-3 .8"/></svg>
+            <p>still brewing . . . check back soon</p>
+          </div>
+        </div>
+      </div>
+    </section>
   </div>
-
   <script src="/shared.js" defer></script>
   <script src="/js/streak.js" defer></script>
   <script src="/js/panels.js" defer></script>
-
+  <script src="/pomodoro/app.js" defer></script>
+  <script src="/timer/app.js" defer></script>
+  <script src="/stopwatch/app.js" defer></script>
+  <script src="/js/windows.js" defer></script>
+  <script src="/js/timer-window.js" defer></script>
+  <script src="/js/tool-windows.js" defer></script>
 </body>
 </html>
