@@ -1,0 +1,633 @@
+/*
+ * Module 3: sliding side panels, uploads, generated files and the open-file view.
+ *
+ * Left panel  : "your files" - upload files (button or drag/drop) and click one
+ *               to show it in the middle desk.
+ * Right panel : "made for you" (generated files, filled through the public
+ *               API below) and "assistant" (placeholder for now).
+ * Middle desk : shows the open file, or the original coffee-cup empty state.
+ *
+ * Integration API:
+ *   window.taskademic.panels.open("files" | "right")
+ *   window.taskademic.panels.close()
+ *   window.taskademic.panels.showTab("generated" | "assistant")
+ *   window.taskademic.panels.setGeneratedFiles([{ id?, name, content }, ...])
+ *   window.taskademic.panels.addGeneratedFile({ id?, name, content })
+ *   window.taskademic.panels.openFile(id)
+ *   window.taskademic.panels.closeFile()
+ *
+ * Uploaded files stay in this page's memory (not localStorage) for the demo.
+ * Only text/markdown/code, images and PDFs can be previewed; other types show
+ * the "still brewing" note in the middle.
+ */
+
+(function () {
+  "use strict";
+
+  // Extensions we treat as readable plain text when the browser gives no MIME.
+  const TEXT_EXTENSIONS = new Set([
+    "txt", "md", "markdown", "csv", "tsv", "json", "js", "mjs", "cjs",
+    "jsx", "ts", "tsx", "py", "html", "htm", "css", "scss", "xml", "yaml",
+    "yml", "log", "sql", "java", "c", "h", "cpp", "cs", "rb", "go", "rs",
+    "sh",
+  ]);
+
+  // MIME types that behave like text even if the browser doesn't say "text/".
+  const TEXT_MIME_TYPES = new Set([
+    "application/json",
+    "application/xml",
+    "application/javascript",
+  ]);
+
+  // Small amount of UI state. Files live in memory for this page session.
+  const state = {
+    activePanel: null,       // null | "files" | "right"
+    rightTab: "generated",   // "generated" | "assistant"
+    uploadedFiles: [],       // { id, name, file, source: "upload", objectUrl? }
+    generatedFiles: [],      // { id, name, content, source: "generated" }
+    openFileId: null,        // id of the file shown in the middle, or null
+    uploadCounter: 0,
+    generatedCounter: 0,
+  };
+
+  // Cached elements, filled in cacheElements().
+  const els = {};
+
+  // The original empty-desk HTML (icon + "open a file..."), restored on close.
+  let emptyDeskMarkup = "";
+
+  /* ------------------------------------------------------------------------
+   * Setup
+   * ---------------------------------------------------------------------- */
+
+  function cacheElements() {
+    els.workspace = document.getElementById("workspace");
+    els.desk = document.getElementById("desk");
+    els.handleFiles = document.getElementById("handle-files");
+    els.handleRight = document.getElementById("handle-right");
+
+    els.panelFiles = document.getElementById("panel-files");
+    els.panelRight = document.getElementById("panel-right");
+
+    els.filesInput = document.getElementById("files-input");
+    els.filesUploadBtn = document.getElementById("files-upload-btn");
+    els.filesDropzone = document.getElementById("files-dropzone");
+    els.filesList = document.getElementById("files-list");
+    els.filesEmpty = document.getElementById("files-empty");
+
+    els.generatedDropzone = document.getElementById("generated-dropzone");
+    els.generatedList = document.getElementById("generated-list");
+    els.generatedEmpty = document.getElementById("generated-empty");
+
+    els.rightTitle = document.getElementById("right-title");
+    els.tabGenerated = document.getElementById("tab-generated");
+    els.tabAssistant = document.getElementById("tab-assistant");
+    els.viewGenerated = document.getElementById("view-generated");
+    els.viewAssistant = document.getElementById("view-assistant");
+  }
+
+  /* ------------------------------------------------------------------------
+   * Panels: opening, closing, active state and focus
+   * ---------------------------------------------------------------------- */
+
+  function panelFor(name) {
+    return name === "files" ? els.panelFiles : els.panelRight;
+  }
+
+  function isNarrowScreen() {
+    return window.matchMedia("(max-width: 800px)").matches;
+  }
+
+  // Apply open/closed classes and accessibility flags to one panel + handle.
+  function setPanelOpen(panel, handle, open) {
+    panel.classList.toggle("is-open", open);
+    panel.setAttribute("aria-hidden", String(!open));
+    // inert removes closed panel controls from Tab order and clicks.
+    panel.toggleAttribute("inert", !open);
+
+    handle.classList.toggle("is-open", open);
+    handle.setAttribute("aria-expanded", String(open));
+  }
+
+  // Make the DOM match state.activePanel (only one panel is open at a time).
+  function syncPanels(options = {}) {
+    const filesOpen = state.activePanel === "files";
+    const rightOpen = state.activePanel === "right";
+
+    setPanelOpen(els.panelFiles, els.handleFiles, filesOpen);
+    setPanelOpen(els.panelRight, els.handleRight, rightOpen);
+
+    // Narrow screens hide both edge handles while a panel covers the desk
+    // (css/panels.css uses this class inside its <=800px media query).
+    if (els.workspace) {
+      els.workspace.classList.toggle("has-open-panel", Boolean(state.activePanel));
+    }
+
+    els.handleFiles.setAttribute(
+      "aria-label",
+      filesOpen ? "Close your files" : "Open your files"
+    );
+    els.handleRight.setAttribute(
+      "aria-label",
+      rightOpen ? "Close made for you and assistant" : "Open made for you and assistant"
+    );
+
+    // On narrow screens the handle hides while open, so move focus to the
+    // panel's close button to keep keyboard users oriented.
+    if (options.focusClose && state.activePanel && isNarrowScreen()) {
+      const closeButton = panelFor(state.activePanel).querySelector(".panel-close");
+      if (closeButton) closeButton.focus({ preventScroll: true });
+    }
+  }
+
+  // Opening a side panel should put away any Module 4-6 tool window, just as
+  // opening a tool window puts away the side panels. Focus mode's onClose hook
+  // still counts this as leaving if it was active.
+  function closeToolWindows() {
+    if (
+      window.taskademic &&
+      window.taskademic.windows &&
+      typeof window.taskademic.windows.closeAll === "function"
+    ) {
+      window.taskademic.windows.closeAll({ restoreFocus: false });
+    }
+  }
+
+  function openPanel(name) {
+    if (name !== "files" && name !== "right") return;
+    closeToolWindows();
+    state.activePanel = name;
+    syncPanels({ focusClose: true });
+  }
+
+  function togglePanel(name) {
+    const willOpen = state.activePanel !== name;
+    if (willOpen) closeToolWindows();
+    state.activePanel = willOpen ? name : null;
+    syncPanels({ focusClose: willOpen });
+  }
+
+  function closeActivePanel({ restoreFocus = true } = {}) {
+    const previous = state.activePanel;
+    if (!previous) return;
+    state.activePanel = null;
+    syncPanels();
+    if (restoreFocus) {
+      const handle = previous === "files" ? els.handleFiles : els.handleRight;
+      handle.focus({ preventScroll: true });
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+   * Right panel tabs: "made for you" (generated files) vs "assistant"
+   * ---------------------------------------------------------------------- */
+
+  function setRightTab(tab) {
+    const next = tab === "assistant" ? "assistant" : "generated";
+    const isGenerated = next === "generated";
+    state.rightTab = next;
+
+    els.rightTitle.textContent = isGenerated ? "made for you" : "assistant";
+
+    els.tabGenerated.classList.toggle("is-active", isGenerated);
+    els.tabAssistant.classList.toggle("is-active", !isGenerated);
+    els.tabGenerated.setAttribute("aria-selected", String(isGenerated));
+    els.tabAssistant.setAttribute("aria-selected", String(!isGenerated));
+    els.tabGenerated.tabIndex = isGenerated ? 0 : -1;
+    els.tabAssistant.tabIndex = isGenerated ? -1 : 0;
+
+    els.viewGenerated.hidden = !isGenerated;
+    els.viewAssistant.hidden = isGenerated;
+  }
+
+  function initRightTabs() {
+    els.tabGenerated.addEventListener("click", () => setRightTab("generated"));
+    els.tabAssistant.addEventListener("click", () => setRightTab("assistant"));
+
+    // Arrow keys move between tabs, as expected for role="tablist".
+    const tabs = [els.tabGenerated, els.tabAssistant];
+    tabs.forEach((tab, index) => {
+      tab.addEventListener("keydown", (event) => {
+        if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+        event.preventDefault();
+        const step = event.key === "ArrowRight" ? 1 : -1;
+        const nextTab = tabs[(index + step + tabs.length) % tabs.length];
+        setRightTab(nextTab === els.tabGenerated ? "generated" : "assistant");
+        nextTab.focus();
+      });
+    });
+  }
+
+  /* ------------------------------------------------------------------------
+   * Uploaded files (left panel)
+   * ---------------------------------------------------------------------- */
+
+  function addUploadedFiles(fileList) {
+    const files = Array.from(fileList || []);
+    if (!files.length) return [];
+
+    const added = files.map((file) => {
+      state.uploadCounter += 1;
+      const item = {
+        id: `upload-${state.uploadCounter}`,
+        name: file.name || `untitled file ${state.uploadCounter}`,
+        file,                    // original File/Blob, kept for reading later
+        source: "upload",
+        objectUrl: null,         // created only for image/PDF previews
+      };
+      state.uploadedFiles.push(item);
+      return item;
+    });
+
+    renderUploadedFiles();
+    return added;
+  }
+
+  function initUpload() {
+    // The cream button opens the hidden native file picker.
+    els.filesUploadBtn.addEventListener("click", () => els.filesInput.click());
+
+    els.filesInput.addEventListener("change", () => {
+      addUploadedFiles(els.filesInput.files);
+      // Reset so picking the same file again still fires "change".
+      els.filesInput.value = "";
+    });
+
+    // Drag/drop onto the dashed box.
+    ["dragenter", "dragover"].forEach((type) => {
+      els.filesDropzone.addEventListener(type, (event) => {
+        event.preventDefault();
+        if (event.dataTransfer) event.dataTransfer.dropEffect = "copy";
+        els.filesDropzone.classList.add("is-dragover");
+      });
+    });
+
+    ["dragleave", "dragend", "drop"].forEach((type) => {
+      els.filesDropzone.addEventListener(type, (event) => {
+        // Ignore dragleave fired while moving over child elements.
+        if (
+          type === "dragleave" &&
+          event.relatedTarget &&
+          els.filesDropzone.contains(event.relatedTarget)
+        ) {
+          return;
+        }
+        els.filesDropzone.classList.remove("is-dragover");
+      });
+    });
+
+    els.filesDropzone.addEventListener("drop", (event) => {
+      event.preventDefault();
+      if (event.dataTransfer && event.dataTransfer.files.length) {
+        addUploadedFiles(event.dataTransfer.files);
+      }
+    });
+
+    // A file dropped outside the dropzone should not navigate the browser away.
+    window.addEventListener("dragover", (event) => {
+      const types = event.dataTransfer ? Array.from(event.dataTransfer.types) : [];
+      if (types.includes("Files")) event.preventDefault();
+    });
+    window.addEventListener("drop", (event) => {
+      if (event.dataTransfer && event.dataTransfer.files.length) {
+        event.preventDefault();
+      }
+    });
+  }
+
+  /* ------------------------------------------------------------------------
+   * Generated files ("made for you") - filled through the API
+   * ---------------------------------------------------------------------- */
+
+  /**
+   * Turn one plain object into the UI's file shape.
+   * Accepted input: { id?, name, content } where content is text/markdown.
+   */
+  function makeGeneratedFile(file) {
+    state.generatedCounter += 1;
+    const raw = file && typeof file === "object" ? file : {};
+    return {
+      id: raw.id ? String(raw.id) : `generated-${state.generatedCounter}`,
+      name: raw.name ? String(raw.name) : `study file ${state.generatedCounter}`,
+      content: typeof raw.content === "string"
+        ? raw.content
+        : String(raw.content ?? ""),
+      source: "generated",
+    };
+  }
+
+  function setGeneratedFiles(files) {
+    const list = Array.isArray(files) ? files : [];
+    state.generatedFiles = list.map((file) => makeGeneratedFile(file));
+    syncGeneratedFiles();
+    return state.generatedFiles.slice();
+  }
+
+  function addGeneratedFile(file) {
+    if (!file || typeof file !== "object") return null;
+    const item = makeGeneratedFile(file);
+    state.generatedFiles.push(item);
+    renderGeneratedFiles();
+    updateActiveFileButtons();
+    return item;
+  }
+
+  // Redraw list after a bulk replace and keep the open file consistent.
+  function syncGeneratedFiles() {
+    renderGeneratedFiles();
+
+    if (!state.openFileId) {
+      updateActiveFileButtons();
+      return;
+    }
+
+    const opened = findFile(state.openFileId);
+    if (!opened) {
+      // The open generated file was removed by setGeneratedFiles([]).
+      state.openFileId = null;
+      showEmptyDesk();
+      updateActiveFileButtons();
+    } else if (opened.source === "generated") {
+      // Refresh the reader if the same file came back with new content.
+      openFile(opened.id);
+    } else {
+      updateActiveFileButtons();
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+   * File lists and active highlighting
+   * ---------------------------------------------------------------------- */
+
+  function getExtension(name) {
+    const match = /\.([^.]+)$/.exec(name || "");
+    return match ? match[1].toLowerCase() : "";
+  }
+
+  function makeFileButton(item) {
+    const li = document.createElement("li");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "file-item";
+    button.dataset.fileId = item.id;
+
+    const badge = document.createElement("span");
+    badge.className = "file-badge";
+    badge.textContent = (getExtension(item.name) || "file").slice(0, 4).toUpperCase();
+
+    const name = document.createElement("span");
+    name.className = "file-name";
+    name.textContent = item.name;
+    name.title = item.name;
+
+    button.append(badge, name);
+
+    if (state.openFileId === item.id) {
+      button.classList.add("is-active");
+      button.setAttribute("aria-current", "true");
+    }
+
+    button.addEventListener("click", () => openFile(item.id));
+    li.append(button);
+    return li;
+  }
+
+  function renderUploadedFiles() {
+    els.filesList.replaceChildren(...state.uploadedFiles.map(makeFileButton));
+    const isEmpty = state.uploadedFiles.length === 0;
+    els.filesEmpty.hidden = !isEmpty;
+    els.filesList.hidden = isEmpty;
+  }
+
+  function renderGeneratedFiles() {
+    els.generatedList.replaceChildren(...state.generatedFiles.map(makeFileButton));
+    const isEmpty = state.generatedFiles.length === 0;
+    els.generatedEmpty.hidden = !isEmpty;
+    els.generatedList.hidden = isEmpty;
+  }
+
+  function updateActiveFileButtons() {
+    document.querySelectorAll(".file-item").forEach((button) => {
+      const isActive = button.dataset.fileId === state.openFileId;
+      button.classList.toggle("is-active", isActive);
+      if (isActive) {
+        button.setAttribute("aria-current", "true");
+      } else {
+        button.removeAttribute("aria-current");
+      }
+    });
+  }
+
+  function findFile(id) {
+    return (
+      state.uploadedFiles.find((item) => item.id === id) ||
+      state.generatedFiles.find((item) => item.id === id) ||
+      null
+    );
+  }
+
+  /* ------------------------------------------------------------------------
+   * Middle desk: open-file reader
+   * ---------------------------------------------------------------------- */
+
+  function detectKind(file) {
+    const type = (file.type || "").toLowerCase();
+    const ext = getExtension(file.name);
+
+    if (type.startsWith("image/")) return "image";
+    if (type === "application/pdf" || ext === "pdf") return "pdf";
+    if (
+      type.startsWith("text/") ||
+      TEXT_MIME_TYPES.has(type) ||
+      TEXT_EXTENSIONS.has(ext)
+    ) {
+      return "text";
+    }
+    return "binary";
+  }
+
+  function getObjectUrl(item) {
+    if (!item.objectUrl) {
+      item.objectUrl = URL.createObjectURL(item.file);
+    }
+    return item.objectUrl;
+  }
+
+  function appendText(body, text) {
+    const pre = document.createElement("pre");
+    pre.className = "open-file-text";
+    const value = typeof text === "string" ? text : String(text ?? "");
+    pre.textContent = value.length ? value : "(this file is empty)";
+    body.append(pre);
+  }
+
+  function appendNote(body, message) {
+    const note = document.createElement("p");
+    note.className = "open-file-note";
+    note.textContent = message;
+    body.append(note);
+  }
+
+  function isStillOpen(id, body) {
+    return state.openFileId === id && body.isConnected;
+  }
+
+  function showEmptyDesk() {
+    els.desk.classList.remove("has-file");
+    els.desk.innerHTML = emptyDeskMarkup;
+  }
+
+  /**
+   * Build the reader shell (header + close button + empty body) for a file.
+   * Names are set with textContent, never innerHTML, so file names are safe.
+   */
+  function buildReader(item) {
+    const article = document.createElement("article");
+    article.className = "open-file";
+    article.dataset.fileId = item.id;
+
+    const head = document.createElement("header");
+    head.className = "open-file-head";
+
+    const info = document.createElement("div");
+    const source = document.createElement("p");
+    source.className = "open-file-source";
+    source.textContent = item.source === "generated" ? "made for you" : "your files";
+
+    const title = document.createElement("h2");
+    title.className = "open-file-title";
+    title.textContent = item.name;
+
+    info.append(source, title);
+
+    const closeButton = document.createElement("button");
+    closeButton.type = "button";
+    closeButton.className = "open-file-close";
+    closeButton.setAttribute("aria-label", "Close open file");
+    closeButton.textContent = "\u00d7";
+    closeButton.addEventListener("click", closeOpenFile);
+
+    head.append(info, closeButton);
+
+    const body = document.createElement("div");
+    body.className = "open-file-body";
+
+    article.append(head, body);
+    return { article, body, closeButton };
+  }
+
+  /**
+   * Show one uploaded or generated file in the middle desk.
+   * Async only for uploaded text files (File.text()); generated content is
+   * already a string. A stale read is ignored if another file was clicked.
+   */
+  async function openFile(id) {
+    const item = findFile(id);
+    if (!item) return;
+
+    // A panel would cover the file on a phone (and part of it on desktop),
+    // so slide it away when a file is chosen. Focus moves to the reader's
+    // close button below so keyboard users stay in the new view.
+    const cameFromPanel = Boolean(state.activePanel);
+    if (cameFromPanel) closeActivePanel({ restoreFocus: false });
+
+    state.openFileId = id;
+    updateActiveFileButtons();
+
+    const { article, body, closeButton } = buildReader(item);
+    els.desk.classList.add("has-file");
+    els.desk.replaceChildren(article);
+    if (cameFromPanel) closeButton.focus({ preventScroll: true });
+
+    // Generated files are always plain text/markdown content.
+    if (item.source === "generated") {
+      appendText(body, item.content);
+      return;
+    }
+
+    try {
+      const kind = detectKind(item.file);
+
+      if (kind === "text") {
+        const text = await item.file.text();
+        if (!isStillOpen(id, body)) return;
+        appendText(body, text);
+      } else if (kind === "image") {
+        const image = document.createElement("img");
+        image.className = "open-file-image";
+        image.alt = item.name;
+        image.src = getObjectUrl(item);
+        body.append(image);
+      } else if (kind === "pdf") {
+        const frame = document.createElement("iframe");
+        frame.className = "open-file-frame";
+        frame.title = item.name;
+        frame.src = getObjectUrl(item);
+        body.append(frame);
+      } else {
+        appendNote(body, "this file type is still brewing . . . check back soon");
+      }
+    } catch {
+      if (isStillOpen(id, body)) {
+        appendNote(body, "this file could not be opened . . . check back soon");
+      }
+    }
+  }
+
+  function closeOpenFile() {
+    state.openFileId = null;
+    updateActiveFileButtons();
+    showEmptyDesk();
+  }
+
+  /* ------------------------------------------------------------------------
+   * Public integration API + startup
+   * ---------------------------------------------------------------------- */
+
+  function initPanels() {
+    cacheElements();
+
+    // This page needs the desk and both panels to exist before wiring up.
+    if (!els.desk || !els.panelFiles || !els.panelRight) return;
+
+    // Remember the original empty state before any file is opened.
+    emptyDeskMarkup = els.desk.innerHTML;
+
+    // Handles toggle their own panel; opening one closes the other.
+    els.handleFiles.addEventListener("click", () => togglePanel("files"));
+    els.handleRight.addEventListener("click", () => togglePanel("right"));
+
+    // Close buttons (visible on narrow screens) and Escape close the panel.
+    document.querySelectorAll(".panel-close").forEach((button) => {
+      button.addEventListener("click", () => closeActivePanel());
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && state.activePanel) {
+        closeActivePanel();
+      }
+    });
+
+    initUpload();
+    initRightTabs();
+
+    // Draw the initial (empty) lists and set accessibility attributes.
+    renderUploadedFiles();
+    renderGeneratedFiles();
+    setRightTab("generated");
+    syncPanels();
+
+    // Small integration surface for the right panel and generated files.
+    window.taskademic = window.taskademic || {};
+    window.taskademic.panels = {
+      open: openPanel,
+      close: closeActivePanel,
+      showTab: setRightTab,
+      setGeneratedFiles,
+      addGeneratedFile,
+      openFile,
+      closeFile: closeOpenFile,
+    };
+  }
+
+  document.addEventListener("DOMContentLoaded", initPanels);
+})();
