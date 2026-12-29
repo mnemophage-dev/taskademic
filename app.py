@@ -6,19 +6,13 @@ app = Flask(__name__, static_folder="public", static_url_path="")
 
 @app.route("/")
 def home():
-    return """<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Home</title>
-  </head>
-  <body>
-    <h1>Home</h1>
-    <p>Flask app is running.</p>
-  </body>
-</html>
-"""
+    """Serve the front page from public/index.html."""
+    return app.send_static_file("index.html")
+
+@app.route("/favicon.ico")
+def favicon():
+    """Return an empty icon so browsers don't log a 404 on every page load."""
+    return "", 204
 
 
 @app.route("/api/streak", methods=["POST"])
