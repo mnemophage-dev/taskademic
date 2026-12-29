@@ -1,19 +1,3 @@
-/*
- * Shared floating-window manager for Modules 4, 5 and 6.
- *
- * The timer, focus-mode, test-mode and schedule windows are all
- * <section class="tool-window"> elements inside .workspace. Only one can be
- * open at a time, and opening one also closes the Module 3 side panels.
- *
- * Public API on window.taskademic.windows:
- *   register({ id, triggerId, onOpen, onClose })  // wire a header button
- *   open(id) / close(id) / toggle(id) / closeAll()
- *
- * A module's onClose hook runs whenever its window actually closes (close
- * button, header button toggle, Escape-free switch to another tool, or side
- * panel opening). Module 5 uses that hook to count leaving focus mode.
- */
-
 (function () {
   "use strict";
 

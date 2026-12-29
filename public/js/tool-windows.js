@@ -1,7 +1,5 @@
 /*
- * Module 6: placeholder "test mode" and "schedule" windows.
- *
- * Their markup lives in public/index.html and already contains the shared
+ * Markup lives in public/index.html and already contains the shared
  * "still brewing . . . check back soon" dropzone. This file simply connects
  * the two header buttons to those windows through the shared window manager
  * (js/windows.js), so they behave like the timer and focus windows: one open

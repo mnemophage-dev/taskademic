@@ -1,6 +1,4 @@
 /*
- * Module 4: see-through timer window.
- *
  * The alarm-clock button in the header opens #timer-window through the shared
  * window manager (js/windows.js). This file draws two views inside it:
  *
@@ -10,7 +8,7 @@
  *      expect (#focus-timer, #custom-timer or #stopwatch) and call B's
  *      initFocusTimer(options) / initCustomTimer(minutes) / initStopwatch().
  *
- * B's timer functions return a small controller with .stop(); we keep it so a
+ * Existing timer functions return a small controller with .stop(); we keep it so a
  * running timer is cleared whenever the window is closed or the user goes back
  * to the picker. Their markup is decorated with .timer-* classes for styling.
  */
