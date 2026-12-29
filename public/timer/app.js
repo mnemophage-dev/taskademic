@@ -1,10 +1,14 @@
-// Separate single-session timer: no breaks or auto-loop.
-// Saves done: true + done_on when it finishes so it counts toward the streak.
-function initCustomTimer() {
-  const root = document.getElementById("custom-timer");
-  if (!root) return;
+/* Separate single-session timer: no breaks or auto-loop.
+ * Saves done: true + done_on when it finishes so it counts toward the streak.
+ * `defaultMinutes` (optional) lets the Module 4 window start at a custom value;
+ * returns a controller so the host can stop the interval when it closes.
+ */
 
-  let minutes = 15;
+function initCustomTimer(defaultMinutes = 15) {
+  const root = document.getElementById("custom-timer");
+  if (!root) return null;
+
+  let minutes = Math.max(1, parseInt(defaultMinutes, 10) || 15);
   let remainingSeconds = minutes * 60;
   let intervalId = null;
 
@@ -74,6 +78,8 @@ function initCustomTimer() {
 
   render();
   refreshStreak();
+
+  return { stop: stopTimer };
 }
 
 document.addEventListener("DOMContentLoaded", initCustomTimer);

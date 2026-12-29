@@ -1,13 +1,20 @@
-function initFocusTimer() {
-  const root = document.getElementById("focus-timer");
-  if (!root) return;
+/*
+ * Pomodoro-style focus timer with automatic short/long breaks.
+ * `options` lets the host choose a preset (25/5 classic, 50/10 deep work,
+ * 15/3 quick revision); calling it with no argument keeps the old defaults.
+ * Returns a small controller so a host window can stop the interval on close.
+ */
 
-  // Classic Pomodoro defaults; users can change any of these.
+function initFocusTimer(options = {}) {
+  const root = document.getElementById("focus-timer");
+  if (!root) return null;
+
   const config = {
     focusMinutes: 25,
     shortBreakMinutes: 5,
     longBreakMinutes: 15,
     roundsBeforeLongBreak: 4,
+    ...options,
   };
 
   let phase = "focus"; // "focus" | "short-break" | "long-break"
@@ -137,6 +144,8 @@ function initFocusTimer() {
 
   render();
   refreshStreak();
+
+  return { stop: stopTimer };
 }
 
 document.addEventListener("DOMContentLoaded", initFocusTimer);

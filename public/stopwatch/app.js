@@ -1,8 +1,11 @@
-// Separate stopwatch: counts up from 00:00.
-// Clicking Stop & Save ends the session, rings the bell, and counts toward the streak.
+/* Separate stopwatch: counts up from 00:00.
+ * Clicking Stop & Save ends the session, rings the bell, and counts toward the streak.
+ * Returns a controller so the Module 4 window can stop the clock when it closes.
+ */
+
 function initStopwatch() {
   const root = document.getElementById("stopwatch");
-  if (!root) return;
+  if (!root) return null;
 
   let elapsedSeconds = 0;
   let intervalId = null;
@@ -66,6 +69,8 @@ function initStopwatch() {
 
   render();
   refreshStreak();
+
+  return { stop: stopClock };
 }
 
 document.addEventListener("DOMContentLoaded", initStopwatch);
