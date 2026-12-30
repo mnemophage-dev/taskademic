@@ -240,6 +240,8 @@
     });
 
     renderUploadedFiles();
+    // Notify the assistant module so uploaded study material can be processed.
+    window.dispatchEvent(new CustomEvent("files:uploaded", { detail: { files: added } }));
     return added;
   }
 
@@ -533,6 +535,7 @@
 
     state.openFileId = id;
     updateActiveFileButtons();
+    window.dispatchEvent(new CustomEvent("file:opened", { detail: { file: item } }));
 
     const { article, body, closeButton } = buildReader(item);
     els.desk.classList.add("has-file");
@@ -578,6 +581,29 @@
     state.openFileId = null;
     updateActiveFileButtons();
     showEmptyDesk();
+  }
+
+  async function getActiveContext() {
+    const opened = state.openFileId ? findFile(state.openFileId) : null;
+    if (opened) {
+      if (opened.source === "generated") {
+        return { name: opened.name, text: opened.content || "" };
+      }
+      if (detectKind(opened.file) === "text") {
+        return { name: opened.name, text: await opened.file.text() };
+      }
+    }
+    for (let i = state.uploadedFiles.length - 1; i >= 0; i -= 1) {
+      const item = state.uploadedFiles[i];
+      if (detectKind(item.file) === "text") {
+        return { name: item.name, text: await item.file.text() };
+      }
+    }
+    if (state.generatedFiles.length) {
+      const last = state.generatedFiles[state.generatedFiles.length - 1];
+      return { name: last.name, text: last.content || "" };
+    }
+    return { name: "", text: "" };
   }
 
   /* ------------------------------------------------------------------------
@@ -626,6 +652,10 @@
       addGeneratedFile,
       openFile,
       closeFile: closeOpenFile,
+      getUploadedFiles: () => state.uploadedFiles.slice(),
+      getGeneratedFiles: () => state.generatedFiles.slice(),
+      getActiveContext,
+      isTextFile: (file) => Boolean(file) && detectKind(file) === "text",
     };
   }
 
