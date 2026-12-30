@@ -1,5 +1,7 @@
 from flask import Flask, jsonify, request
 from streak import get_streak
+from ai import make_lessons
+from assistant import answer_question
 
 app = Flask(__name__, static_folder="public", static_url_path="")
 
@@ -23,6 +25,39 @@ def streak():
     if not today:
         return jsonify({"error": "today is required"}), 400
     return jsonify({"streak": get_streak(sessions, today)})
+
+
+@app.route("/api/lessons", methods=["POST"])
+def lessons():
+    data = request.get_json(silent=True) or {}
+    notes = (data.get("notes") or "").strip()
+    if not notes:
+        return jsonify({"error": "notes text is required"}), 400
+    try:
+        generated = make_lessons(notes)
+        return jsonify({"lessons": generated})
+    except KeyError:
+        return jsonify({"error": "API key is not configured on the server."}), 500
+    except Exception as exc:
+        return jsonify({"error": f"Failed to generate lessons: {exc}"}), 500
+
+
+@app.route("/api/assistant", methods=["POST"])
+def assistant():
+    data = request.get_json(silent=True) or {}
+    lesson_text = (data.get("lesson_text") or "").strip()
+    question = (data.get("question") or "").strip()
+    if not question:
+        return jsonify({"error": "question is required"}), 400
+    if not lesson_text:
+        return jsonify({"error": "Please upload or open a file first so I have study material to work with."}), 400
+    try:
+        answer = answer_question(lesson_text, question)
+        return jsonify({"answer": answer})
+    except KeyError:
+        return jsonify({"error": "API key is not configured on the server."}), 500
+    except Exception as exc:
+        return jsonify({"error": f"Failed to answer question: {exc}"}), 500
 
 
 if __name__ == "__main__":
