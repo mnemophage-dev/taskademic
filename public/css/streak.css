@@ -106,3 +106,142 @@
     transition: none;
   }
 }
+
+/* --------------------------------------------------------------------------
+ * Clickable streak calendar popover
+ * ------------------------------------------------------------------------ */
+
+.streak {
+  cursor: pointer;
+}
+
+.streak-popover {
+  position: fixed;
+  top: 86px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 60;
+  width: min(320px, calc(100vw - 28px));
+  padding: 18px 18px 16px;
+  border: 1px solid var(--edge);
+  border-radius: 22px;
+  background: linear-gradient(180deg, rgba(28, 20, 15, .94), rgba(18, 12, 9, .92));
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, .5),
+    inset 0 1px 0 rgba(244, 230, 210, .06);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: var(--cream);
+  font-family: Nunito, system-ui, sans-serif;
+}
+
+.streak-popover-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(244, 230, 210, .10);
+}
+
+.streak-count {
+  margin: 0;
+  font: 400 22px/1.1 "Bagel Fat One", system-ui, sans-serif;
+  letter-spacing: var(--tracking);
+  color: var(--light-on);
+}
+
+.streak-total {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .06em;
+  color: var(--muted);
+}
+
+.streak-cal-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.streak-cal-month {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: .08em;
+  text-transform: lowercase;
+  color: var(--cream);
+}
+
+.streak-cal-btn {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--edge);
+  border-radius: 50%;
+  background: rgba(0, 0, 0, .2);
+  color: var(--cream);
+  font: 800 15px/1 Nunito, system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.streak-cal-btn:hover,
+.streak-cal-btn:focus-visible {
+  border-color: rgba(244, 230, 210, .55);
+  background: rgba(244, 230, 210, .08);
+  outline: none;
+}
+
+.streak-cal-weekdays,
+.streak-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 5px;
+  text-align: center;
+}
+
+.streak-cal-weekdays {
+  margin-bottom: 6px;
+}
+
+.streak-cal-weekdays span {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .12em;
+  text-transform: lowercase;
+  color: rgba(244, 230, 210, .45);
+}
+
+.streak-cal-cell {
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 800;
+  color: rgba(244, 230, 210, .62);
+  background: rgba(244, 230, 210, .04);
+  border: 1px solid transparent;
+}
+
+.streak-cal-cell.is-outside {
+  opacity: .22;
+  background: transparent;
+}
+
+.streak-cal-cell.is-today {
+  border-color: rgba(244, 230, 210, .6);
+  color: var(--cream);
+}
+
+.streak-cal-cell.is-lit {
+  background: var(--light-on);
+  border-color: var(--light-on);
+  color: #1b100b;
+  box-shadow: 0 0 12px rgba(240, 211, 162, .45);
+}

@@ -114,16 +114,156 @@ function renderStreak(sessions = loadSessions()) {
     .join("");
 }
 
+function calculateCurrentStreak(finishedDays, todayISO) {
+  const [y, m, d] = todayISO.split("-").map(Number);
+  let cursor = new Date(y, m - 1, d);
+  if (!finishedDays.has(toLocalISO(cursor))) {
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  let count = 0;
+  while (finishedDays.has(toLocalISO(cursor))) {
+    count += 1;
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  return count;
+}
+
+let calendarPopover = null;
+let calendarYear = new Date().getFullYear();
+let calendarMonth = new Date().getMonth();
+
+function ensureCalendarPopover() {
+  if (calendarPopover) return calendarPopover;
+  const el = document.createElement("div");
+  el.id = "streak-popover";
+  el.className = "streak-popover";
+  el.setAttribute("role", "dialog");
+  el.setAttribute("aria-label", "Study streak calendar");
+  el.hidden = true;
+  document.body.append(el);
+  calendarPopover = el;
+  return el;
+}
+
+function renderStreakCalendar(sessions = loadSessions()) {
+  const pop = ensureCalendarPopover();
+  const todayISO = getLocalToday();
+  const finishedDays = getFinishedDays(sessions);
+  const currentStreak = calculateCurrentStreak(finishedDays, todayISO);
+  const totalDays = finishedDays.size;
+
+  const firstOfMonth = new Date(calendarYear, calendarMonth, 1);
+  const monthLabel = firstOfMonth.toLocaleString(undefined, {
+    month: "long",
+    year: "numeric",
+  });
+  const startDay = firstOfMonth.getDay();
+  const daysInMonth = new Date(calendarYear, calendarMonth + 1, 0).getDate();
+  const prevMonthDays = new Date(calendarYear, calendarMonth, 0).getDate();
+
+  const cells = [];
+  for (let i = startDay - 1; i >= 0; i -= 1) {
+    cells.push(`<span class="streak-cal-cell is-outside">${prevMonthDays - i}</span>`);
+  }
+  for (let day = 1; day <= daysInMonth; day += 1) {
+    const iso = toLocalISO(new Date(calendarYear, calendarMonth, day));
+    const classes = ["streak-cal-cell"];
+    if (finishedDays.has(iso)) classes.push("is-lit");
+    if (iso === todayISO) classes.push("is-today");
+    const label = `${iso}: ${finishedDays.has(iso) ? "studied" : "no session"}`;
+    cells.push(`<span class="${classes.join(" ")}" title="${label}">${day}</span>`);
+  }
+  const trailing = (7 - (cells.length % 7)) % 7;
+  for (let i = 1; i <= trailing; i += 1) {
+    cells.push(`<span class="streak-cal-cell is-outside">${i}</span>`);
+  }
+
+  pop.innerHTML = `
+    <div class="streak-popover-top">
+      <p class="streak-count">${currentStreak} day streak</p>
+      <p class="streak-total">${totalDays} ${totalDays === 1 ? "day" : "days"} total</p>
+    </div>
+    <div class="streak-cal-nav">
+      <button class="streak-cal-btn" type="button" data-cal-nav="-1" aria-label="Previous month">&lsaquo;</button>
+      <p class="streak-cal-month">${monthLabel}</p>
+      <button class="streak-cal-btn" type="button" data-cal-nav="1" aria-label="Next month">&rsaquo;</button>
+    </div>
+    <div class="streak-cal-weekdays" aria-hidden="true">
+      ${STREAK_DAY_LABELS.map((l) => `<span>${l}</span>`).join("")}
+    </div>
+    <div class="streak-cal-grid">${cells.join("")}</div>
+  `;
+
+  pop.querySelectorAll("[data-cal-nav]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const step = Number(btn.dataset.calNav);
+      calendarMonth += step;
+      if (calendarMonth < 0) {
+        calendarMonth = 11;
+        calendarYear -= 1;
+      } else if (calendarMonth > 11) {
+        calendarMonth = 0;
+        calendarYear += 1;
+      }
+      renderStreakCalendar();
+    });
+  });
+}
+
+function toggleStreakCalendar() {
+  const pop = ensureCalendarPopover();
+  const willOpen = pop.hidden;
+  if (willOpen) {
+    const [y, m] = getLocalToday().split("-").map(Number);
+    calendarYear = y;
+    calendarMonth = m - 1;
+    renderStreakCalendar();
+  }
+  pop.hidden = !willOpen;
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   renderStreak();
-  window.addEventListener("focus:complete", () => renderStreak());
+  const root = document.getElementById("streak");
+  if (root) {
+    root.setAttribute("role", "button");
+    root.setAttribute("tabindex", "0");
+    root.setAttribute("title", "Click to view streak calendar");
+    root.addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggleStreakCalendar();
+    });
+    root.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        toggleStreakCalendar();
+      }
+    });
+  }
+
+  document.addEventListener("click", (e) => {
+    if (calendarPopover && !calendarPopover.hidden && !calendarPopover.contains(e.target)) {
+      calendarPopover.hidden = true;
+    }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && calendarPopover && !calendarPopover.hidden) {
+      calendarPopover.hidden = true;
+    }
+  });
+
+  window.addEventListener("focus:complete", () => {
+    renderStreak();
+    if (calendarPopover && !calendarPopover.hidden) renderStreakCalendar();
+  });
   window.addEventListener("storage", (event) => {
     if (
       event.key === STORAGE_KEY ||
-      event.key === FOCUS_EVENTS_KEY ||
       event.key === null
     ) {
       renderStreak();
+      if (calendarPopover && !calendarPopover.hidden) renderStreakCalendar();
     }
   });
 });
