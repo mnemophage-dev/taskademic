@@ -100,6 +100,9 @@ function initFocusTimer() {
     remainingSeconds = seconds;
     currentMinutes = Math.round(seconds / 60);
     statusEl.textContent = statusText;
+    if (typeof setTimerRunning === "function") {
+      setTimerRunning("pomodoro", true, seconds * 1000);
+    }
     render();
 
     intervalId = setInterval(() => {
@@ -117,6 +120,9 @@ function initFocusTimer() {
 
   document.getElementById("timer-reset").addEventListener("click", () => {
     stopTimer();
+    if (typeof setTimerRunning === "function") {
+      setTimerRunning("pomodoro", false);
+    }
     remainingSeconds = getPhaseSeconds();
     statusEl.textContent = "Reset.";
     render();

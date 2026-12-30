@@ -39,6 +39,9 @@ function initCustomTimer() {
     remainingSeconds = minutes * 60;
     const runMinutes = minutes;
     statusEl.textContent = "Running...";
+    if (typeof setTimerRunning === "function") {
+      setTimerRunning("timer", true, remainingSeconds * 1000);
+    }
     render();
 
     intervalId = setInterval(() => {
@@ -47,6 +50,9 @@ function initCustomTimer() {
       if (remainingSeconds <= 0) {
         stopTimer();
         playBell();
+        if (typeof setTimerRunning === "function") {
+          setTimerRunning("timer", false);
+        }
         const { session, sessions } = saveFinishedSession("Custom timer", runMinutes);
         refreshStreak(sessions);
         remainingSeconds = minutes * 60;
@@ -58,6 +64,9 @@ function initCustomTimer() {
 
   document.getElementById("custom-reset").addEventListener("click", () => {
     stopTimer();
+    if (typeof setTimerRunning === "function") {
+      setTimerRunning("timer", false);
+    }
     remainingSeconds = minutes * 60;
     statusEl.textContent = "Reset.";
     render();
