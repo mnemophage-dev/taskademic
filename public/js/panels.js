@@ -558,6 +558,71 @@
     return item.extractedText;
   }
 
+  /** Convert slides to a PDF on the server. Returns "" when that isn't available. */
+  async function convertSlidesToPdf(item) {
+    if (item.convertedPdfUrl) return item.convertedPdfUrl;
+    if (!item.file || item.file.size > VERCEL_MAX_BYTES) return "";
+    try {
+      const form = new FormData();
+      form.append("file", item.file);
+      const res = await fetch("/api/convert-ppt", { method: "POST", body: form });
+      if (!res.ok) return "";
+      const contentType = res.headers.get("content-type") || "";
+      if (contentType.includes("application/pdf")) {
+        item.convertedPdfUrl = URL.createObjectURL(await res.blob());
+      } else {
+        const data = await res.json();
+        item.convertedPdfUrl = data.pdf_url || "";
+      }
+      return item.convertedPdfUrl;
+    } catch {
+      return "";
+    }
+  }
+
+  const SLIDE_RENDERER_URL = "/vendor/pptx-renderer/pptx-renderer.js";
+  let slideViewer = null;
+
+  function closeSlideViewer() {
+    if (!slideViewer) return;
+    slideViewer.destroy();
+    slideViewer = null;
+  }
+
+  /** Draw .pptx slides in the browser. Returns false if they can't be shown. */
+  async function renderSlides(body, item, id) {
+    let viewer = null;
+    try {
+      const { PptxViewer, RECOMMENDED_ZIP_LIMITS } = await import(SLIDE_RENDERER_URL);
+      const buffer = await item.file.arrayBuffer();
+      if (!isStillOpen(id, body)) return false;
+
+      const slides = document.createElement("div");
+      slides.className = "open-file-slides";
+      body.replaceChildren(slides);
+
+      viewer = new PptxViewer(slides, {
+        scrollContainer: body,
+        zipLimits: RECOMMENDED_ZIP_LIMITS,
+        lazyMedia: true,
+        lazySlides: true,
+        externalMedia: "block",
+        pdfjs: false,
+      });
+      await viewer.open(buffer, { renderMode: "list", listOptions: { windowed: true } });
+      if (!isStillOpen(id, body)) {
+        viewer.destroy();
+        return false;
+      }
+      slideViewer = viewer;
+      return true;
+    } catch (error) {
+      console.warn("Could not render slides:", error);
+      if (viewer) viewer.destroy();
+      return false;
+    }
+  }
+
   function getObjectUrl(item) {
     if (!item.objectUrl) {
       item.objectUrl = URL.createObjectURL(item.file);
@@ -746,6 +811,7 @@
   }
 
   function showEmptyDesk() {
+    closeSlideViewer();
     els.desk.classList.remove("has-file");
     els.desk.innerHTML = emptyDeskMarkup;
   }
@@ -811,6 +877,7 @@
     updateActiveFileButtons();
     window.dispatchEvent(new CustomEvent("file:opened", { detail: { file: item } }));
 
+    closeSlideViewer();
     const { article, body, closeButton } = buildReader(item);
     els.desk.classList.add("has-file");
     els.desk.replaceChildren(article, buildNotetabs());
@@ -833,60 +900,40 @@
         appendText(body, text, item.name);
         savePersistedState();
       } else if (kind === "office") {
-        const isPpt = /\.(ppt|pptx)$/i.test(item.name || "");
-        if (isPpt && item.convertedPdfUrl) {
-          const frame = document.createElement("iframe");
-          frame.className = "open-file-frame";
-          frame.title = item.name;
-          frame.src = item.convertedPdfUrl;
-          body.append(frame);
-        } else if (isPpt && item.file && item.file.size <= VERCEL_MAX_BYTES) {
-          appendNote(body, "converting slides to PDF...");
-          try {
-            const form = new FormData();
-            form.append("file", item.file);
-            const res = await fetch("/api/convert-ppt", { method: "POST", body: form });
-            
-            if (res.ok) {
-              const contentType = res.headers.get("content-type") || "";
-              let pdfSrc = "";
-              if (contentType.includes("application/pdf")) {
-                const blob = await res.blob();
-                pdfSrc = URL.createObjectURL(blob);
-              } else {
-                const data = await res.json().catch(() => ({}));
-                pdfSrc = data.pdf_url || "";
-              }
-              if (pdfSrc) {
-                item.convertedPdfUrl = pdfSrc;
-                if (!isStillOpen(id, body)) return;
-                body.replaceChildren();
-                const frame = document.createElement("iframe");
-                frame.className = "open-file-frame";
-                frame.title = item.name;
-                frame.src = pdfSrc;
-                body.append(frame);
-                appendDownloadLink(body, item);
-                return;
-              }
+        const ext = getExtension(item.name);
+        const isPpt = ext === "ppt" || ext === "pptx";
+
+        if (isPpt) {
+          appendNote(body, "opening slides...");
+          const pdfUrl = await convertSlidesToPdf(item);
+          if (!isStillOpen(id, body)) return;
+          if (pdfUrl) {
+            body.replaceChildren();
+            const frame = document.createElement("iframe");
+            frame.className = "open-file-frame";
+            frame.title = item.name;
+            frame.src = pdfUrl;
+            body.append(frame);
+            appendDownloadLink(body, item);
+            return;
+          }
+          if (ext === "pptx") {
+            const shown = await renderSlides(body, item, id);
+            if (!isStillOpen(id, body)) return;
+            if (shown) {
+              appendDownloadLink(body, item);
+              return;
             }
-          } catch {}
-          if (!isStillOpen(id, body)) return;
-          body.replaceChildren();
-          appendNote(body, "extracting content...");
-          const text = await extractOfficeText(item);
-          if (!isStillOpen(id, body)) return;
-          body.replaceChildren();
-          appendText(body, text);
-          appendDownloadLink(body, item);
-        } else {
-          appendNote(body, "extracting content...");
-          const text = await extractOfficeText(item);
-          if (!isStillOpen(id, body)) return;
-          body.replaceChildren();
-          appendText(body, text);
-          appendDownloadLink(body, item);
+          }
         }
+
+        body.replaceChildren();
+        appendNote(body, "extracting content...");
+        const text = await extractOfficeText(item);
+        if (!isStillOpen(id, body)) return;
+        body.replaceChildren();
+        appendText(body, text);
+        appendDownloadLink(body, item);
       } else if (kind === "image") {
         const image = document.createElement("img");
         image.className = "open-file-image";

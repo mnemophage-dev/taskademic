@@ -663,6 +663,10 @@
   background: #fff;
 }
 
+.open-file-slides {
+  width: 100%;
+}
+
 .open-file-note {
   margin: 0;
   padding: 36px 12px;
