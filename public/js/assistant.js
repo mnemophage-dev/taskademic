@@ -101,14 +101,26 @@
     setBusy(true);
 
     try {
-      const res = await fetch("/api/assistant", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          lesson_text: ctx.text,
-          question,
-        }),
-      });
+      const ctx = await panels.getActiveContext();
+      const uploaded = panels.getUploadedFiles ? panels.getUploadedFiles() : [];
+      const activePdf = uploaded.find((item) => item && item.name === ctx.name && item.name.toLowerCase().endsWith(".pdf"));
+
+      let res;
+      if (activePdf) {
+        const form = new FormData();
+        form.append("file", activePdf.file);
+        form.append("question", question);
+        res = await fetch("/api/assistant-file", { method: "POST", body: form });
+      } else {
+        res = await fetch("/api/assistant", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            lesson_text: ctx.text,
+            question,
+          }),
+        });
+      }
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         throw new Error(data.error || "Could not reach the assistant.");
@@ -155,6 +167,10 @@
     if (!firstReadable) return;
 
     try {
+      if (firstReadable.name.toLowerCase().endsWith(".pdf")) {
+        addMessage(`Ready to visually analyze ${firstReadable.name} — ask me anything about it!`, "status");
+        return;
+      }
       const text = panels.isTextFile(firstReadable.file)
         ? await firstReadable.file.text()
         : await panels.extractFileText(firstReadable);
@@ -162,7 +178,7 @@
         await generateLessonsFromNotes(text, firstReadable.name);
       }
     } catch {
-      addMessage(`Could not read ${firstReadable.name}.`, "error");
+      addMessage(`Uploaded ${firstReadable.name}. You can still open it in the desk.`, "status");
     }
   }
 

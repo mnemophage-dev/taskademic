@@ -62,6 +62,39 @@ def assistant():
         return jsonify({"error": f"Failed to answer question: {exc}"}), 500
 
 
+@app.route("/api/assistant-file", methods=["POST"])
+def assistant_file():
+    uploaded = request.files.get("file")
+    question = (request.form.get("question") or "Summarize this file clearly and help me study it.").strip()
+    if not uploaded or not uploaded.filename:
+        return jsonify({"error": "No file provided"}), 400
+    try:
+        from google.genai import types
+        from ai import MODEL, get_client
+        from assistant import ASSISTANT_RULES
+
+        mime = uploaded.mimetype or "application/pdf"
+        if uploaded.filename.lower().endswith(".pdf"):
+            mime = "application/pdf"
+        raw = uploaded.read()
+        client = get_client()
+        response = client.models.generate_content(
+            model=MODEL,
+            config=types.GenerateContentConfig(system_instruction=ASSISTANT_RULES),
+            contents=[
+                types.Part.from_bytes(data=raw, mime_type=mime),
+                question,
+            ],
+        )
+        return jsonify({"answer": response.text or ""})
+    except ImportError:
+        return jsonify({"error": "AI packages are not installed. Run: pip install -r requirements.txt"}), 500
+    except KeyError:
+        return jsonify({"error": "API key is not configured on the server."}), 500
+    except Exception as exc:
+        return jsonify({"error": f"Failed to analyze file: {exc}"}), 500
+
+
 @app.route("/api/extract", methods=["POST"])
 def extract_file():
     import io
