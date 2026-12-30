@@ -1,3 +1,4 @@
+import os
 from flask import Flask, jsonify, request
 from streak import get_streak
 
@@ -326,6 +327,103 @@ def convert_ppt():
     except urllib.error.HTTPError as exc:
         detail = exc.read().decode("utf-8", errors="replace")
         return jsonify({"error": f"CloudConvert error ({exc.code}): {detail[:200]}"}), 500
+    except Exception as exc:
+        return jsonify({"error": f"Conversion failed: {exc}"}), 500
+
+
+@app.route("/api/convert-pptx", methods=["POST"])
+def convert_pptx():
+    import json
+    import time
+    import urllib.request
+    import urllib.error
+
+    api_key = os.environ.get("CLOUDCONVERT_API_KEY", "").strip()
+    if not api_key:
+        return jsonify({"error": "CLOUDCONVERT_API_KEY is not configured on the server."}), 501
+
+    uploaded = request.files.get("file")
+    if not uploaded or not uploaded.filename:
+        return jsonify({"error": "No file provided"}), 400
+
+    raw = uploaded.read()
+    filename = uploaded.filename
+
+    def cc_request(method, url, payload=None):
+        data = json.dumps(payload).encode("utf-8") if payload is not None else None
+        req = urllib.request.Request(
+            url,
+            data=data,
+            method=method,
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json",
+            },
+        )
+        with urllib.request.urlopen(req, timeout=45) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+
+    try:
+        # 1. Create CloudConvert job: upload -> convert to pdf -> export url
+        job = cc_request("POST", "https://api.cloudconvert.com/v2/jobs", {
+            "tasks": {
+                "import-file": {"operation": "import/upload"},
+                "convert-pdf": {
+                    "operation": "convert",
+                    "input": "import-file",
+                    "output_format": "pdf",
+                },
+                "export-pdf": {
+                    "operation": "export/url",
+                    "input": "convert-pdf",
+                },
+            }
+        })
+        job_data = job["data"]
+        job_id = job_data["id"]
+        import_task = next(t for t in job_data["tasks"] if t["name"] == "import-file")
+        form_url = import_task["result"]["form"]["url"]
+        form_params = import_task["result"]["form"]["parameters"]
+
+        # 2. Upload PPTX bytes as multipart/form-data
+        boundary = f"----taskademic{int(time.time() * 1000)}"
+        parts = []
+        for k, v in form_params.items():
+            parts.append(f"--{boundary}\r\nContent-Disposition: form-data; name=\"{k}\"\r\n\r\n{v}\r\n".encode("utf-8"))
+        parts.append(
+            f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{filename}\"\r\n"
+            f"Content-Type: application/vnd.openxmlformats-officedocument.presentationml.presentation\r\n\r\n".encode("utf-8")
+            + raw + b"\r\n"
+        )
+        parts.append(f"--{boundary}--\r\n".encode("utf-8"))
+        upload_req = urllib.request.Request(
+            form_url,
+            data=b"".join(parts),
+            method="POST",
+            headers={"Content-Type": f"multipart/form-data; boundary={boundary}"},
+        )
+        with urllib.request.urlopen(upload_req, timeout=60):
+            pass
+
+        # 3. Poll job status until finished
+        pdf_url = None
+        for _ in range(30):
+            time.sleep(1.5)
+            status_data = cc_request("GET", f"https://api.cloudconvert.com/v2/jobs/{job_id}")["data"]
+            if status_data["status"] == "finished":
+                export_task = next(t for t in status_data["tasks"] if t["name"] == "export-pdf")
+                pdf_url = export_task["result"]["files"][0]["url"]
+                break
+            if status_data["status"] == "error":
+                return jsonify({"error": "CloudConvert conversion failed."}), 502
+
+        if not pdf_url:
+            return jsonify({"error": "CloudConvert conversion timed out."}), 504
+
+        with urllib.request.urlopen(pdf_url, timeout=60) as pdf_resp:
+            pdf_bytes = pdf_resp.read()
+
+        return app.response_class(pdf_bytes, mimetype="application/pdf")
     except Exception as exc:
         return jsonify({"error": f"Conversion failed: {exc}"}), 500
 
