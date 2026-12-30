@@ -1,0 +1,141 @@
+/*
+ * Site-wide light mode with warm, lighter wood tones (birch / light oak).
+ * Toggled by setting data-theme="light" on <html> via js/theme.js.
+ */
+
+html[data-theme="light"] {
+  --wood: #efe1cc;
+  --cream: #2f2117;
+  --muted: #735a44;
+  --glass: rgba(248, 239, 224, .84);
+  --edge: rgba(74, 52, 34, .20);
+  --lamp: rgba(255, 246, 220, .68);
+  --lamp-soft: rgba(218, 179, 122, .24);
+  --light-on: #c98a3b;
+}
+
+html[data-theme="light"] body {
+  background:
+    radial-gradient(ellipse 640px 700px at 50% 0, var(--lamp), var(--lamp-soft) 55%, transparent),
+    repeating-linear-gradient(180.6deg, rgba(120, 86, 48, .045) 0 2px, transparent 2px 41px),
+    repeating-linear-gradient(179.3deg, rgba(96, 66, 36, .06) 0 3px, transparent 3px 17px),
+    var(--wood-image),
+    var(--wood);
+}
+
+html[data-theme="light"] .desk {
+  background: rgba(255, 248, 236, .48);
+  border: 1px solid rgba(74, 52, 34, .10);
+}
+
+html[data-theme="light"] .side-handle {
+  background: rgba(248, 239, 224, .86);
+  color: var(--cream);
+}
+
+html[data-theme="light"] .side-handle:hover,
+html[data-theme="light"] .side-handle:focus-visible {
+  background: rgba(252, 245, 234, .96);
+  border-color: rgba(74, 52, 34, .42);
+}
+
+html[data-theme="light"] .side-panel,
+html[data-theme="light"] .tool-window,
+html[data-theme="light"] .streak-popover {
+  background: linear-gradient(180deg, rgba(250, 242, 229, .95), rgba(238, 224, 202, .93));
+  box-shadow:
+    0 24px 60px rgba(68, 46, 26, .18),
+    inset 0 1px 0 rgba(255, 255, 255, .6);
+}
+
+html[data-theme="light"] .dropzone {
+  border-color: rgba(74, 52, 34, .26);
+  background: rgba(255, 250, 242, .42);
+}
+
+html[data-theme="light"] .file-item {
+  background: rgba(74, 52, 34, .06);
+}
+
+html[data-theme="light"] .file-item:hover,
+html[data-theme="light"] .file-item:focus-visible,
+html[data-theme="light"] .file-item.is-active {
+  background: rgba(74, 52, 34, .12);
+  border-color: rgba(74, 52, 34, .32);
+}
+
+html[data-theme="light"] .file-badge {
+  color: #fff8ee;
+}
+
+html[data-theme="light"] .panel-tab,
+html[data-theme="light"] .panel-close,
+html[data-theme="light"] .open-file-close,
+html[data-theme="light"] .streak-cal-btn,
+html[data-theme="light"] .focus-leave,
+html[data-theme="light"] .focus-result-btn {
+  background: rgba(255, 250, 242, .55);
+  color: var(--cream);
+}
+
+html[data-theme="light"] .panel-tab.is-active,
+html[data-theme="light"] .upload-btn,
+html[data-theme="light"] .assistant-send,
+html[data-theme="light"] .assistant-msg.is-user,
+html[data-theme="light"] .focus-start,
+html[data-theme="light"] .focus-result-btn.is-primary {
+  background: #3a2719;
+  border-color: #3a2719;
+  color: #f8efe2;
+}
+
+html[data-theme="light"] .assistant-input,
+html[data-theme="light"] .focus-duration input {
+  background: rgba(255, 252, 246, .78);
+  color: var(--cream);
+}
+
+html[data-theme="light"] .assistant-context {
+  background: rgba(74, 52, 34, .06);
+  border-color: rgba(74, 52, 34, .14);
+}
+
+html[data-theme="light"] .assistant-msg.is-bot {
+  background: rgba(74, 52, 34, .08);
+  border-color: rgba(74, 52, 34, .14);
+}
+
+html[data-theme="light"] .streak-dot {
+  background: rgba(74, 52, 34, .12);
+  border-color: rgba(74, 52, 34, .22);
+  box-shadow: inset 0 1px 2px rgba(74, 52, 34, .16);
+}
+
+html[data-theme="light"] .streak-day.is-lit .streak-dot,
+html[data-theme="light"] .streak-cal-cell.is-lit {
+  background: var(--light-on);
+  border-color: var(--light-on);
+  color: #fff8ee;
+  box-shadow: 0 0 12px rgba(201, 138, 59, .45);
+}
+
+html[data-theme="light"] .streak-cal-cell {
+  background: rgba(74, 52, 34, .05);
+  color: rgba(47, 33, 23, .72);
+}
+
+html[data-theme="light"] .streak-cal-cell.is-today {
+  border-color: rgba(47, 33, 23, .55);
+  color: var(--cream);
+}
+
+html[data-theme="light"] .tool:hover,
+html[data-theme="light"] .tool:focus-visible {
+  border-color: rgba(74, 52, 34, .45);
+}
+
+/* Theme toggle icon visibility */
+#btn-theme .icon-sun { display: none; }
+#btn-theme .icon-moon { display: block; }
+html[data-theme="light"] #btn-theme .icon-sun { display: block; }
+html[data-theme="light"] #btn-theme .icon-moon { display: none; }
