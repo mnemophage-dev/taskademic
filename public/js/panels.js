@@ -45,7 +45,8 @@
     rightTab: "generated",   // "generated" | "assistant"
     uploadedFiles: [],       // { id, name, file, source: "upload", objectUrl? }
     generatedFiles: [],      // { id, name, content, source: "generated" }
-    openFileId: null,        // id of the file shown in the middle, or null
+    openTabs: [],            // ids of files open in the desk notetabs
+    openFileId: null,        // id of the active file shown in the middle, or null
     uploadCounter: 0,
     generatedCounter: 0,
   };
@@ -534,12 +535,15 @@
     if (cameFromPanel) closeActivePanel({ restoreFocus: false });
 
     state.openFileId = id;
+    if (!state.openTabs.includes(id)) {
+      state.openTabs.push(id);
+    }
     updateActiveFileButtons();
     window.dispatchEvent(new CustomEvent("file:opened", { detail: { file: item } }));
 
     const { article, body, closeButton } = buildReader(item);
     els.desk.classList.add("has-file");
-    els.desk.replaceChildren(article);
+    els.desk.replaceChildren(article, buildNotetabs());
     if (cameFromPanel) closeButton.focus({ preventScroll: true });
 
     // Generated files are always plain text/markdown content.
@@ -577,10 +581,79 @@
     }
   }
 
+  function buildNotetabs() {
+    const nav = document.createElement("nav");
+    nav.className = "desk-notetabs";
+    nav.setAttribute("aria-label", "Open file tabs");
+
+    state.openTabs.forEach((tabId) => {
+      const item = findFile(tabId);
+      if (!item) return;
+
+      const tab = document.createElement("div");
+      tab.className = "desk-notetab" + (tabId === state.openFileId ? " is-active" : "");
+      tab.title = item.name;
+      tab.setAttribute("role", "button");
+      tab.setAttribute("tabindex", "0");
+
+      const name = document.createElement("span");
+      name.className = "desk-notetab-name";
+      name.textContent = item.name;
+
+      const closeBtn = document.createElement("button");
+      closeBtn.type = "button";
+      closeBtn.className = "desk-notetab-close";
+      closeBtn.setAttribute("aria-label", `Close ${item.name}`);
+      closeBtn.textContent = "\u00d7";
+      closeBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        closeTab(tabId);
+      });
+
+      tab.addEventListener("click", () => openFile(tabId));
+      tab.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          openFile(tabId);
+        }
+      });
+
+      tab.append(name, closeBtn);
+      nav.append(tab);
+    });
+
+    return nav;
+  }
+
+  function closeTab(id) {
+    const idx = state.openTabs.indexOf(id);
+    if (idx === -1) return;
+    state.openTabs.splice(idx, 1);
+
+    if (state.openFileId === id) {
+      const nextId = state.openTabs[idx] || state.openTabs[idx - 1] || null;
+      if (nextId) {
+        openFile(nextId);
+      } else {
+        state.openFileId = null;
+        updateActiveFileButtons();
+        showEmptyDesk();
+      }
+    } else if (state.openFileId) {
+      const existing = els.desk.querySelector(".desk-notetabs");
+      if (existing) existing.replaceWith(buildNotetabs());
+    }
+  }
+
   function closeOpenFile() {
-    state.openFileId = null;
-    updateActiveFileButtons();
-    showEmptyDesk();
+    if (state.openFileId) {
+      closeTab(state.openFileId);
+    } else {
+      state.openFileId = null;
+      state.openTabs = [];
+      updateActiveFileButtons();
+      showEmptyDesk();
+    }
   }
 
   async function getActiveContext() {

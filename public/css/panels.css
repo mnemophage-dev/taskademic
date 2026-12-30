@@ -172,7 +172,7 @@
 
 .panel-title {
   margin: 0;
-  font: 400 30px/1.2 "Bagel Fat One", system-ui, sans-serif;
+  font: 400 clamp(22px, 2.5vw, 30px)/1.2 "Bagel Fat One", system-ui, sans-serif;
   letter-spacing: var(--tracking);
   color: var(--cream);
 }
@@ -423,7 +423,7 @@
 .open-file-title {
   margin: 0;
   color: var(--cream);
-  font: 400 28px/1.25 "Bagel Fat One", system-ui, sans-serif;
+  font: 400 clamp(20px, 2.6vw, 28px)/1.25 "Bagel Fat One", system-ui, sans-serif;
   letter-spacing: var(--tracking);
   overflow-wrap: anywhere;
 }
@@ -463,9 +463,91 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   color: var(--cream);
-  font: 500 15px/1.8 Nunito, system-ui, sans-serif;
+  font: 500 clamp(14px, 1.2vw, 16px)/1.8 Nunito, system-ui, sans-serif;
   letter-spacing: .03em;
   tab-size: 2;
+}
+
+/* --------------------------------------------------------------------------
+ * Notebook-style notetabs on the right side of the open desk
+ * ------------------------------------------------------------------------ */
+
+.desk.has-file {
+  flex-direction: row;
+  position: relative;
+}
+
+.desk-notetabs {
+  flex: 0 0 auto;
+  width: clamp(86px, 14vw, 128px);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 18px 8px 18px 0;
+  overflow-y: auto;
+  border-left: 1px solid rgba(244, 230, 210, .10);
+  background: rgba(0, 0, 0, .12);
+}
+
+.desk-notetab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 9px 8px 9px 10px;
+  border: 1px solid var(--edge);
+  border-left: 0;
+  border-radius: 0 12px 12px 0;
+  background: rgba(244, 230, 210, .06);
+  color: var(--muted);
+  font: 800 clamp(11px, 1vw, 12px)/1.2 Nunito, system-ui, sans-serif;
+  letter-spacing: .03em;
+  text-align: left;
+  cursor: pointer;
+  transition: background .18s ease, color .18s ease, transform .18s ease, border-color .18s ease;
+}
+
+.desk-notetab:hover,
+.desk-notetab:focus-visible {
+  background: rgba(244, 230, 210, .12);
+  color: var(--cream);
+  transform: translateX(2px);
+  outline: none;
+}
+
+.desk-notetab.is-active {
+  background: var(--cream);
+  border-color: var(--cream);
+  color: #1b100b;
+  transform: translateX(3px);
+}
+
+.desk-notetab-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.desk-notetab-close {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: 800 13px/1 Nunito, system-ui, sans-serif;
+  opacity: .65;
+  cursor: pointer;
+}
+
+.desk-notetab-close:hover {
+  opacity: 1;
+  background: rgba(0, 0, 0, .14);
 }
 
 .open-file-image {
