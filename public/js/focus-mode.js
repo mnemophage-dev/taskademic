@@ -34,6 +34,16 @@
     return typeof getBlockedSites === "function" ? getBlockedSites() : [];
   }
 
+  // blocker.js sets extConnected to true once the Chrome extension replies.
+  function isExtensionMissing() {
+    return typeof extConnected === "undefined" || !extConnected;
+  }
+
+  function updateExtensionWarning() {
+    const warning = document.getElementById("focus-ext-warning");
+    if (warning) warning.hidden = !isExtensionMissing();
+  }
+
   function renderBlockListMarkup() {
     const sites = getSites();
     if (!sites.length) {
@@ -76,6 +86,10 @@
           </div>
           <p class="focus-block-error" id="focus-block-error" role="alert"></p>
           <div id="focus-block-list-wrap">${renderBlockListMarkup()}</div>
+        </div>
+        <div id="focus-ext-warning" role="alert" ${isExtensionMissing() ? "" : "hidden"}>
+          <p class="focus-block-error">Install the extension first. Without it, no websites are blocked.</p>
+          <p class="focus-block-empty">In Chrome, open chrome://extensions, turn on Developer mode, click Load unpacked, choose the project's extension folder, then refresh this page.</p>
         </div>
         <button class="focus-start" type="button" data-focus-action="start">start focus</button>
       </div>
@@ -246,6 +260,15 @@
       windows.close("focus-window");
     });
     els.body.addEventListener("click", onFocusBodyClick);
+
+    // Hide the install warning if the extension replies while the window is open.
+    window.addEventListener("message", (event) => {
+      if (event.source !== window) return;
+      const data = event.data;
+      if (data && data.source === "taskademic-ext" && data.type === "SYNC_ACK") {
+        updateExtensionWarning();
+      }
+    });
 
     windows.register({
       id: "focus-window",
