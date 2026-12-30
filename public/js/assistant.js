@@ -95,10 +95,6 @@
     if (!panels) return;
 
     const ctx = await panels.getActiveContext();
-    if (!ctx.text || !ctx.text.trim()) {
-      addMessage("Upload or open a text file first so I have study material to work with.", "error");
-      return;
-    }
 
     addMessage(question, "user");
     const thinking = addMessage("thinking...", "status");

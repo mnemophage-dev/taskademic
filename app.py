@@ -50,8 +50,6 @@ def assistant():
     question = (data.get("question") or "").strip()
     if not question:
         return jsonify({"error": "question is required"}), 400
-    if not lesson_text:
-        return jsonify({"error": "Please upload or open a file first so I have study material to work with."}), 400
     try:
         from assistant import answer_question
         answer = answer_question(lesson_text, question)
