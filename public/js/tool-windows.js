@@ -13,9 +13,8 @@
     const windows = window.taskademic && window.taskademic.windows;
     if (!windows) return;
 
-    // No custom onOpen/onClose hooks: these windows are placeholders for now.
+    // Test mode is still a placeholder; schedule is registered by js/schedule.js.
     windows.register({ id: "test-window", triggerId: "btn-test" });
-    windows.register({ id: "schedule-window", triggerId: "btn-schedule" });
   }
 
   document.addEventListener("DOMContentLoaded", initToolWindows);

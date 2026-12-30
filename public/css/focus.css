@@ -182,3 +182,87 @@
     transition: none;
   }
 }
+
+.focus-blocker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  background: rgba(12, 5, 2, .22);
+}
+
+.focus-block-label {
+  color: var(--muted);
+  font: 800 11px/1.2 Nunito, system-ui, sans-serif;
+  letter-spacing: .06em;
+}
+
+.focus-block-row {
+  display: flex;
+  gap: 8px;
+}
+
+.focus-block-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  background: rgba(12, 5, 2, .38);
+  color: var(--cream);
+  font: 500 13px/1.2 Nunito, system-ui, sans-serif;
+}
+
+.focus-block-add {
+  padding: 8px 14px;
+  border: 1px solid var(--light-on);
+  border-radius: 10px;
+  background: rgba(240, 211, 162, .16);
+  color: var(--cream);
+  font: 800 12px/1 Nunito, system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.focus-block-error {
+  margin: 0;
+  min-height: 0;
+  color: #ff9c8a;
+  font: 700 11px/1.2 Nunito, system-ui, sans-serif;
+}
+
+.focus-block-empty {
+  margin: 0;
+  color: var(--muted);
+  font: 500 12px/1.2 Nunito, system-ui, sans-serif;
+}
+
+.focus-block-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.focus-block-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: rgba(244, 230, 210, .07);
+  color: var(--cream);
+  font: 700 12px/1.2 Nunito, system-ui, sans-serif;
+}
+
+.focus-block-remove {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font: 800 16px/1 Nunito, system-ui, sans-serif;
+  cursor: pointer;
+}

@@ -30,6 +30,31 @@
     }
   }
 
+  function getSites() {
+    return typeof getBlockedSites === "function" ? getBlockedSites() : [];
+  }
+
+  function renderBlockListMarkup() {
+    const sites = getSites();
+    if (!sites.length) {
+      return `<p class="focus-block-empty">no sites added yet.</p>`;
+    }
+    return `
+      <ul class="focus-block-list">
+        ${sites
+          .map(
+            (site) => `
+              <li class="focus-block-item">
+                <span>${site}</span>
+                <button class="focus-block-remove" type="button" data-focus-remove-site="${site}" aria-label="Remove ${site}">&times;</button>
+              </li>
+            `
+          )
+          .join("")}
+      </ul>
+    `;
+  }
+
   function renderSetup() {
     state.active = false;
     stopClock();
@@ -43,9 +68,73 @@
           <span>minutes</span>
           <input id="focus-minutes" type="number" min="1" max="240" value="${state.minutes}">
         </label>
+        <div class="focus-blocker">
+          <label class="focus-block-label" for="focus-block-input">websites to block during focus</label>
+          <div class="focus-block-row">
+            <input id="focus-block-input" type="text" placeholder="e.g. instagram.com, youtube.com" autocomplete="off">
+            <button class="focus-block-add" type="button" data-focus-action="add-site">add</button>
+          </div>
+          <p class="focus-block-error" id="focus-block-error" role="alert"></p>
+          <div id="focus-block-list-wrap">${renderBlockListMarkup()}</div>
+        </div>
         <button class="focus-start" type="button" data-focus-action="start">start focus</button>
       </div>
     `;
+
+    const blockInput = document.getElementById("focus-block-input");
+    if (blockInput) {
+      blockInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          addBlockedSiteFromFocus();
+        }
+      });
+    }
+  }
+
+  function addBlockedSiteFromFocus() {
+    const input = document.getElementById("focus-block-input");
+    const errorEl = document.getElementById("focus-block-error");
+    const wrap = document.getElementById("focus-block-list-wrap");
+    if (!input || !errorEl || !wrap) return;
+
+    const raw = input.value.trim();
+    if (!raw) {
+      errorEl.textContent = "Enter a website domain.";
+      return;
+    }
+
+    const result =
+      typeof normalizeDomain === "function"
+        ? normalizeDomain(raw)
+        : { domain: raw.toLowerCase().replace(/^https?:\/\/(www\.)?/, "").split("/")[0] };
+
+    if (result.error) {
+      errorEl.textContent = result.error;
+      return;
+    }
+
+    const sites = getSites();
+    if (sites.includes(result.domain)) {
+      errorEl.textContent = `${result.domain} is already blocked.`;
+      return;
+    }
+
+    sites.push(result.domain);
+    if (typeof saveBlockedSites === "function") saveBlockedSites(sites);
+    if (typeof syncBlocker === "function") syncBlocker();
+
+    errorEl.textContent = "";
+    input.value = "";
+    wrap.innerHTML = renderBlockListMarkup();
+  }
+
+  function removeBlockedSiteFromFocus(domain) {
+    const sites = getSites().filter((s) => s !== domain);
+    if (typeof saveBlockedSites === "function") saveBlockedSites(sites);
+    if (typeof syncBlocker === "function") syncBlocker();
+    const wrap = document.getElementById("focus-block-list-wrap");
+    if (wrap) wrap.innerHTML = renderBlockListMarkup();
   }
 
   function renderActive() {
@@ -60,7 +149,6 @@
         <h3 class="focus-active-title">stay focused</h3>
         <p class="focus-elapsed" id="focus-elapsed">${formatTime(state.remainingSeconds)}</p>
         <p class="focus-active-hint">${state.minutes} min session. Finish to earn your streak.</p>
-        <button class="focus-leave" type="button" data-focus-action="cancel">end early</button>
       </div>
     `;
   }
@@ -121,13 +209,21 @@
   }
 
   function onFocusBodyClick(event) {
+    const removeBtn = event.target.closest("[data-focus-remove-site]");
+    if (removeBtn) {
+      removeBlockedSiteFromFocus(removeBtn.dataset.focusRemoveSite);
+      return;
+    }
+
     const button = event.target.closest("[data-focus-action]");
     if (!button) return;
 
     const action = button.dataset.focusAction;
     const windows = window.taskademic && window.taskademic.windows;
 
-    if (action === "start") {
+    if (action === "add-site") {
+      addBlockedSiteFromFocus();
+    } else if (action === "start") {
       startFocus();
     } else if (action === "cancel" || action === "setup") {
       cancelFocus();
@@ -147,7 +243,6 @@
     if (!windows) return;
 
     els.close.addEventListener("click", () => {
-      if (state.active) cancelFocus();
       windows.close("focus-window");
     });
     els.body.addEventListener("click", onFocusBodyClick);
