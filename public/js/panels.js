@@ -486,6 +486,9 @@
 
     if (type.startsWith("image/")) return "image";
     if (type === "application/pdf" || ext === "pdf") return "pdf";
+    if (type.startsWith("audio/") || ["mp3", "wav", "ogg", "m4a", "flac"].includes(ext)) return "audio";
+    if (type.startsWith("video/") || ["mp4", "webm", "mov", "mkv"].includes(ext)) return "video";
+    if (["pptx", "docx", "xlsx"].includes(ext)) return "office";
     if (
       type.startsWith("text/") ||
       TEXT_MIME_TYPES.has(type) ||
@@ -494,6 +497,31 @@
       return "text";
     }
     return "binary";
+  }
+
+  function appendDownloadLink(body, item) {
+    const wrap = document.createElement("p");
+    wrap.className = "open-file-note";
+    const link = document.createElement("a");
+    link.href = getObjectUrl(item);
+    link.download = item.name;
+    link.className = "upload-btn";
+    link.style.display = "inline-block";
+    link.style.textDecoration = "none";
+    link.textContent = `download ${item.name}`;
+    wrap.append(link);
+    body.append(wrap);
+  }
+
+  async function extractOfficeText(item) {
+    if (typeof item.extractedText === "string") return item.extractedText;
+    const form = new FormData();
+    form.append("file", item.file);
+    const res = await fetch("/api/extract", { method: "POST", body: form });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "Could not extract file content.");
+    item.extractedText = data.text || "";
+    return item.extractedText;
   }
 
   function getObjectUrl(item) {
@@ -606,6 +634,13 @@
         const text = await item.file.text();
         if (!isStillOpen(id, body)) return;
         appendText(body, text);
+      } else if (kind === "office") {
+        appendNote(body, "extracting content...");
+        const text = await extractOfficeText(item);
+        if (!isStillOpen(id, body)) return;
+        body.replaceChildren();
+        appendText(body, text);
+        appendDownloadLink(body, item);
       } else if (kind === "image") {
         const image = document.createElement("img");
         image.className = "open-file-image";
@@ -618,8 +653,22 @@
         frame.title = item.name;
         frame.src = getObjectUrl(item);
         body.append(frame);
+      } else if (kind === "audio") {
+        const audio = document.createElement("audio");
+        audio.controls = true;
+        audio.style.width = "100%";
+        audio.src = getObjectUrl(item);
+        body.append(audio);
+      } else if (kind === "video") {
+        const video = document.createElement("video");
+        video.controls = true;
+        video.style.width = "100%";
+        video.style.borderRadius = "12px";
+        video.src = getObjectUrl(item);
+        body.append(video);
       } else {
-        appendNote(body, "this file type is still brewing . . . check back soon");
+        appendNote(body, "this file type cannot be previewed directly in the browser.");
+        appendDownloadLink(body, item);
       }
     } catch {
       if (isStillOpen(id, body)) {
@@ -711,6 +760,13 @@
       }
       if (detectKind(opened.file) === "text") {
         return { name: opened.name, text: await opened.file.text() };
+      }
+      if (detectKind(opened.file) === "office") {
+        try {
+          return { name: opened.name, text: await extractOfficeText(opened) };
+        } catch {
+          return { name: opened.name, text: "" };
+        }
       }
     }
     for (let i = state.uploadedFiles.length - 1; i >= 0; i -= 1) {

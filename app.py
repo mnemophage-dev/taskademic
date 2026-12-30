@@ -62,5 +62,94 @@ def assistant():
         return jsonify({"error": f"Failed to answer question: {exc}"}), 500
 
 
+@app.route("/api/extract", methods=["POST"])
+def extract_file():
+    import io
+    import re
+    import zipfile
+    import xml.etree.ElementTree as ET
+
+    uploaded = request.files.get("file")
+    if not uploaded or not uploaded.filename:
+        return jsonify({"error": "No file provided"}), 400
+
+    name = uploaded.filename.lower()
+    raw = uploaded.read()
+
+    try:
+        if name.endswith(".pptx"):
+            with zipfile.ZipFile(io.BytesIO(raw)) as zf:
+                slides = sorted(
+                    [f for f in zf.namelist() if re.match(r"ppt/slides/slide\d+\.xml$", f)],
+                    key=lambda p: int(re.search(r"(\d+)", p).group(1)),
+                )
+                parts = []
+                for idx, slide_path in enumerate(slides, start=1):
+                    root = ET.fromstring(zf.read(slide_path))
+                    texts = [el.text.strip() for el in root.iter() if el.tag.endswith("}t") and el.text and el.text.strip()]
+                    if texts:
+                        parts.append(f"--- Slide {idx} ---\n" + "\n".join(texts))
+                return jsonify({"text": "\n\n".join(parts) or "(no text found in slides)"})
+
+        if name.endswith(".docx"):
+            with zipfile.ZipFile(io.BytesIO(raw)) as zf:
+                xml_data = zf.read("word/document.xml")
+                root = ET.fromstring(xml_data)
+                paragraphs = []
+                for p in root.iter():
+                    if p.tag.endswith("}p"):
+                        line = "".join(el.text for el in p.iter() if el.tag.endswith("}t") and el.text)
+                        if line.strip():
+                            paragraphs.append(line.strip())
+                return jsonify({"text": "\n\n".join(paragraphs) or "(no text found in document)"})
+
+        if name.endswith(".xlsx"):
+            with zipfile.ZipFile(io.BytesIO(raw)) as zf:
+                shared = []
+                if "xl/sharedStrings.xml" in zf.namelist():
+                    root = ET.fromstring(zf.read("xl/sharedStrings.xml"))
+                    for si in root.iter():
+                        if si.tag.endswith("}si"):
+                            txt = "".join(el.text for el in si.iter() if el.tag.endswith("}t") and el.text)
+                            shared.append(txt)
+                sheets = sorted(
+                    [f for f in zf.namelist() if re.match(r"xl/worksheets/sheet\d+\.xml$", f)],
+                    key=lambda p: int(re.search(r"(\d+)", p).group(1)),
+                )
+                out = []
+                for idx, sheet_path in enumerate(sheets, start=1):
+                    root = ET.fromstring(zf.read(sheet_path))
+                    rows = []
+                    for row in root.iter():
+                        if row.tag.endswith("}row"):
+                            vals = []
+                            for c in row:
+                                if not c.tag.endswith("}c"):
+                                    continue
+                                cell_type = c.attrib.get("t", "")
+                                v = next((ch.text for ch in c if ch.tag.endswith("}v") and ch.text is not None), "")
+                                if cell_type == "s" and v.isdigit() and int(v) < len(shared):
+                                    v = shared[int(v)]
+                                vals.append(v)
+                            if any(val for val in vals):
+                                rows.append("\t".join(vals))
+                    if rows:
+                        out.append(f"--- Sheet {idx} ---\n" + "\n".join(rows))
+                return jsonify({"text": "\n\n".join(out) or "(no data found in workbook)"})
+
+        if name.endswith(".pdf"):
+            try:
+                from pypdf import PdfReader
+                reader = PdfReader(io.BytesIO(raw))
+                pages = [f"--- Page {i} ---\n{(p.extract_text() or '').strip()}" for i, p in enumerate(reader.pages, start=1)]
+                return jsonify({"text": "\n\n".join(pages).strip() or "(no extractable text in PDF)"})
+            except ImportError:
+                return jsonify({"error": "PDF text extraction unavailable"}), 501
+
+        return jsonify({"text": raw.decode("utf-8", errors="replace")})
+    except Exception as exc:
+        return jsonify({"error": f"Could not extract file content: {exc}"}), 500
+
+
 if __name__ == "__main__":
     app.run(debug=True)
