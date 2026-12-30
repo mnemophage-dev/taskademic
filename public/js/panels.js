@@ -246,6 +246,16 @@
     });
 
     renderUploadedFiles();
+    // Cache text for uploaded text files so they survive tab reload.
+    added.forEach((item) => {
+      if (detectKind(item.file) === "text") {
+        item.file.text().then((txt) => {
+          item.cachedText = txt;
+          savePersistedState();
+        }).catch(() => {});
+      }
+    });
+    savePersistedState();
     // Notify the assistant module so uploaded study material can be processed.
     window.dispatchEvent(new CustomEvent("files:uploaded", { detail: { files: added } }));
     return added;
@@ -337,6 +347,7 @@
     state.generatedFiles.push(item);
     renderGeneratedFiles();
     updateActiveFileButtons();
+    savePersistedState();
     return item;
   }
 
@@ -384,6 +395,7 @@
     }
     renderUploadedFiles();
     updateActiveFileButtons();
+    savePersistedState();
   }
 
   function makeFileButton(item) {
@@ -531,7 +543,165 @@
     return item.objectUrl;
   }
 
-  function appendText(body, text) {
+  const FILES_STORAGE_KEY = "taskademic_files_v1";
+
+  function savePersistedState() {
+    try {
+      const payload = {
+        generatedFiles: state.generatedFiles.map((f) => ({
+          id: f.id,
+          name: f.name,
+          content: f.content,
+          source: "generated",
+        })),
+        uploadedFiles: state.uploadedFiles
+          .filter((f) => typeof f.cachedText === "string")
+          .map((f) => ({
+            id: f.id,
+            name: f.name,
+            uploadedAt: f.uploadedAt,
+            cachedText: f.cachedText,
+            mimeType: (f.file && f.file.type) || "text/plain",
+          })),
+        openTabs: state.openTabs.slice(),
+        openFileId: state.openFileId,
+        uploadCounter: state.uploadCounter,
+        generatedCounter: state.generatedCounter,
+      };
+      localStorage.setItem(FILES_STORAGE_KEY, JSON.stringify(payload));
+    } catch {
+      // Ignore quota / storage errors.
+    }
+  }
+
+  function loadPersistedState() {
+    try {
+      const raw = localStorage.getItem(FILES_STORAGE_KEY);
+      if (!raw) return;
+      const data = JSON.parse(raw);
+      if (!data || typeof data !== "object") return;
+      state.uploadCounter = Number(data.uploadCounter) || 0;
+      state.generatedCounter = Number(data.generatedCounter) || 0;
+      if (Array.isArray(data.generatedFiles)) {
+        state.generatedFiles = data.generatedFiles.map((f) => ({
+          id: String(f.id),
+          name: String(f.name),
+          content: String(f.content ?? ""),
+          source: "generated",
+        }));
+      }
+      if (Array.isArray(data.uploadedFiles)) {
+        state.uploadedFiles = data.uploadedFiles.map((f) => ({
+          id: String(f.id),
+          name: String(f.name),
+          file: new File([f.cachedText || ""], f.name, { type: f.mimeType || "text/plain" }),
+          source: "upload",
+          objectUrl: null,
+          uploadedAt: f.uploadedAt || "",
+          cachedText: f.cachedText || "",
+        }));
+      }
+      if (Array.isArray(data.openTabs)) {
+        state.openTabs = data.openTabs.filter((id) => Boolean(findFile(id)));
+      }
+      if (data.openFileId && findFile(data.openFileId)) {
+        state.openFileId = data.openFileId;
+      }
+    } catch {
+      // Ignore malformed saved state.
+    }
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function formatInlineMd(line) {
+    return escapeHtml(line)
+      .replace(/`([^`]+)`/g, "<code>$1</code>")
+      .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+      .replace(/\*([^*]+)\*/g, "<em>$1</em>");
+  }
+
+  function renderMarkdown(body, text) {
+    const container = document.createElement("div");
+    container.className = "open-file-md";
+    const src = String(text ?? "").replace(/\r\n/g, "\n");
+    const blocks = src.split(/(```[\s\S]*?```)/g);
+
+    blocks.forEach((block) => {
+      if (block.startsWith("```") && block.endsWith("```")) {
+        const code = block.slice(3, -3).replace(/^[a-zA-Z0-9_-]*\n/, "");
+        const pre = document.createElement("pre");
+        const codeEl = document.createElement("code");
+        codeEl.textContent = code;
+        pre.append(codeEl);
+        container.append(pre);
+        return;
+      }
+
+      const lines = block.split("\n");
+      let listEl = null;
+      lines.forEach((rawLine) => {
+        const line = rawLine.trim();
+        if (!line) {
+          listEl = null;
+          return;
+        }
+        const heading = /^(#{1,3})\s+(.*)$/.exec(line);
+        if (heading) {
+          listEl = null;
+          const h = document.createElement(`h${heading[1].length}`);
+          h.innerHTML = formatInlineMd(heading[2]);
+          container.append(h);
+          return;
+        }
+        const bullet = /^[-*•]\s+(.*)$/.exec(line);
+        if (bullet) {
+          if (!listEl || listEl.tagName !== "UL") {
+            listEl = document.createElement("ul");
+            container.append(listEl);
+          }
+          const li = document.createElement("li");
+          li.innerHTML = formatInlineMd(bullet[1]);
+          listEl.append(li);
+          return;
+        }
+        const ordered = /^\d+\.\s+(.*)$/.exec(line);
+        if (ordered) {
+          if (!listEl || listEl.tagName !== "OL") {
+            listEl = document.createElement("ol");
+            container.append(listEl);
+          }
+          const li = document.createElement("li");
+          li.innerHTML = formatInlineMd(ordered[1]);
+          listEl.append(li);
+          return;
+        }
+        listEl = null;
+        const p = document.createElement("p");
+        p.innerHTML = formatInlineMd(line);
+        container.append(p);
+      });
+    });
+
+    body.append(container);
+  }
+
+  function isMarkdownName(name) {
+    const ext = getExtension(name);
+    return ext === "md" || ext === "markdown";
+  }
+
+  function appendText(body, text, name = "") {
+    if (isMarkdownName(name)) {
+      renderMarkdown(body, text);
+      return;
+    }
     const pre = document.createElement("pre");
     pre.className = "open-file-text";
     const value = typeof text === "string" ? text : String(text ?? "");
@@ -623,7 +793,8 @@
 
     // Generated files are always plain text/markdown content.
     if (item.source === "generated") {
-      appendText(body, item.content);
+      appendText(body, item.content, item.name);
+      savePersistedState();
       return;
     }
 
@@ -632,8 +803,10 @@
 
       if (kind === "text") {
         const text = await item.file.text();
+        item.cachedText = text;
         if (!isStillOpen(id, body)) return;
-        appendText(body, text);
+        appendText(body, text, item.name);
+        savePersistedState();
       } else if (kind === "office") {
         appendNote(body, "extracting content...");
         const text = await extractOfficeText(item);
@@ -827,11 +1000,15 @@
     initUpload();
     initRightTabs();
 
-    // Draw the initial (empty) lists and set accessibility attributes.
+    // Restore saved files and open tabs from localStorage.
+    loadPersistedState();
     renderUploadedFiles();
     renderGeneratedFiles();
     setRightTab("generated");
     syncPanels();
+    if (state.openFileId && findFile(state.openFileId)) {
+      openFile(state.openFileId);
+    }
 
     // Small integration surface for the right panel and generated files.
     window.taskademic = window.taskademic || {};

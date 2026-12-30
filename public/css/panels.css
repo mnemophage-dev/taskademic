@@ -517,6 +517,51 @@
   tab-size: 2;
 }
 
+.open-file-md {
+  color: var(--cream);
+  font: 500 clamp(14px, 1.2vw, 16px)/1.75 Nunito, system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.open-file-md h1,
+.open-file-md h2,
+.open-file-md h3 {
+  margin: 18px 0 8px;
+  font-family: "Bagel Fat One", system-ui, sans-serif;
+  font-weight: 400;
+  letter-spacing: .05em;
+  color: var(--light-on);
+}
+.open-file-md h1:first-child,
+.open-file-md h2:first-child,
+.open-file-md h3:first-child { margin-top: 0; }
+.open-file-md h1 { font-size: clamp(20px, 2vw, 26px); }
+.open-file-md h2 { font-size: clamp(17px, 1.6vw, 22px); }
+.open-file-md h3 { font-size: clamp(15px, 1.4vw, 18px); }
+.open-file-md p { margin: 0 0 10px; }
+.open-file-md ul,
+.open-file-md ol { margin: 0 0 12px; padding-left: 22px; }
+.open-file-md li { margin-bottom: 4px; }
+.open-file-md code {
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(244, 230, 210, .10);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: .92em;
+}
+.open-file-md pre {
+  margin: 10px 0 14px;
+  padding: 12px 14px;
+  overflow-x: auto;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, .28);
+  border: 1px solid var(--edge);
+}
+.open-file-md pre code {
+  padding: 0;
+  background: transparent;
+}
+
 /* --------------------------------------------------------------------------
  * Notebook-style notetabs on the right side of the open desk
  * ------------------------------------------------------------------------ */
