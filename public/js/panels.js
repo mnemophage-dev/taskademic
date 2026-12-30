@@ -235,6 +235,11 @@
         file,                    // original File/Blob, kept for reading later
         source: "upload",
         objectUrl: null,         // created only for image/PDF previews
+        uploadedAt: new Date().toLocaleDateString(undefined, {
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+        }),
       };
       state.uploadedFiles.push(item);
       return item;
@@ -367,8 +372,24 @@
     return match ? match[1].toLowerCase() : "";
   }
 
+  function removeUploadedFile(id) {
+    const idx = state.uploadedFiles.findIndex((item) => item.id === id);
+    if (idx === -1) return;
+    const [removed] = state.uploadedFiles.splice(idx, 1);
+    if (removed && removed.objectUrl) {
+      URL.revokeObjectURL(removed.objectUrl);
+    }
+    if (state.openTabs.includes(id)) {
+      closeTab(id);
+    }
+    renderUploadedFiles();
+    updateActiveFileButtons();
+  }
+
   function makeFileButton(item) {
     const li = document.createElement("li");
+    li.className = "file-row";
+
     const button = document.createElement("button");
     button.type = "button";
     button.className = "file-item";
@@ -378,12 +399,23 @@
     badge.className = "file-badge";
     badge.textContent = (getExtension(item.name) || "file").slice(0, 4).toUpperCase();
 
+    const meta = document.createElement("span");
+    meta.className = "file-meta";
+
     const name = document.createElement("span");
     name.className = "file-name";
     name.textContent = item.name;
     name.title = item.name;
+    meta.append(name);
 
-    button.append(badge, name);
+    if (item.source === "upload" && item.uploadedAt) {
+      const date = document.createElement("span");
+      date.className = "file-date";
+      date.textContent = `uploaded ${item.uploadedAt}`;
+      meta.append(date);
+    }
+
+    button.append(badge, meta);
 
     if (state.openFileId === item.id) {
       button.classList.add("is-active");
@@ -392,6 +424,21 @@
 
     button.addEventListener("click", () => openFile(item.id));
     li.append(button);
+
+    if (item.source === "upload") {
+      const del = document.createElement("button");
+      del.type = "button";
+      del.className = "file-delete";
+      del.setAttribute("aria-label", `Delete ${item.name}`);
+      del.title = `Delete ${item.name}`;
+      del.textContent = "\u00d7";
+      del.addEventListener("click", (e) => {
+        e.stopPropagation();
+        removeUploadedFile(item.id);
+      });
+      li.append(del);
+    }
+
     return li;
   }
 

@@ -317,11 +317,60 @@
   text-transform: uppercase;
 }
 
+.file-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.file-row .file-item {
+  flex: 1;
+  min-width: 0;
+}
+
+.file-meta {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
 .file-name {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.file-date {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted);
+  letter-spacing: .02em;
+}
+
+.file-delete {
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  font: 600 18px/1 Nunito, system-ui, sans-serif;
+  cursor: pointer;
+  transition: background .18s ease, color .18s ease, border-color .18s ease;
+}
+
+.file-delete:hover,
+.file-delete:focus-visible {
+  background: rgba(214, 96, 77, .16);
+  border-color: rgba(214, 96, 77, .4);
+  color: var(--cream);
+  outline: none;
 }
 
 .upload-btn {
