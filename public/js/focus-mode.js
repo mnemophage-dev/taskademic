@@ -1,0 +1,177 @@
+/*
+ * Focus mode: starts a countdown for a set number of minutes and records a
+ * finished session toward the user's streak when complete.
+ */
+
+(function () {
+  "use strict";
+
+  const DEFAULT_MINUTES = 25;
+
+  const state = {
+    active: false,
+    minutes: DEFAULT_MINUTES,
+    remainingSeconds: DEFAULT_MINUTES * 60,
+    timerId: null,
+  };
+
+  const els = {};
+
+  function stopClock() {
+    if (state.timerId !== null) {
+      clearInterval(state.timerId);
+      state.timerId = null;
+    }
+  }
+
+  function notifyBlocker(running, durationMs) {
+    if (typeof setTimerRunning === "function") {
+      setTimerRunning("focus", running, durationMs);
+    }
+  }
+
+  function renderSetup() {
+    state.active = false;
+    stopClock();
+    els.window.classList.remove("is-focusing");
+    els.title.textContent = "focus mode";
+
+    els.body.innerHTML = `
+      <div class="focus-setup">
+        <p class="focus-warning">Set how long you want to focus. Finish the timer to add to your streak.</p>
+        <label class="focus-duration">
+          <span>minutes</span>
+          <input id="focus-minutes" type="number" min="1" max="240" value="${state.minutes}">
+        </label>
+        <button class="focus-start" type="button" data-focus-action="start">start focus</button>
+      </div>
+    `;
+  }
+
+  function renderActive() {
+    els.window.classList.add("is-focusing");
+    els.title.textContent = "focus mode";
+
+    els.body.innerHTML = `
+      <div class="focus-active">
+        <div class="focus-orbit" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+        </div>
+        <h3 class="focus-active-title">stay focused</h3>
+        <p class="focus-elapsed" id="focus-elapsed">${formatTime(state.remainingSeconds)}</p>
+        <p class="focus-active-hint">${state.minutes} min session. Finish to earn your streak.</p>
+        <button class="focus-leave" type="button" data-focus-action="cancel">end early</button>
+      </div>
+    `;
+  }
+
+  function renderComplete(session) {
+    state.active = false;
+    stopClock();
+    notifyBlocker(false);
+    els.window.classList.remove("is-focusing");
+    els.title.textContent = "focus mode";
+
+    els.body.innerHTML = `
+      <div class="focus-result">
+        <div class="focus-result-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg>
+        </div>
+        <h3 class="focus-result-title">session complete</h3>
+        <p class="focus-result-msg">You finished ${state.minutes} min of focus (${session.done_on}). Added to your streak!</p>
+        <div class="focus-result-actions">
+          <button class="focus-result-btn is-primary" type="button" data-focus-action="setup">start another</button>
+          <button class="focus-result-btn" type="button" data-focus-action="close">close</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function startFocus() {
+    const input = document.getElementById("focus-minutes");
+    const parsed = input ? parseInt(input.value, 10) : state.minutes;
+    state.minutes = Math.max(1, Math.min(240, parsed || DEFAULT_MINUTES));
+    state.remainingSeconds = state.minutes * 60;
+    state.active = true;
+
+    stopClock();
+    notifyBlocker(true, state.remainingSeconds * 1000);
+    renderActive();
+
+    state.timerId = setInterval(() => {
+      state.remainingSeconds -= 1;
+      const elapsedEl = document.getElementById("focus-elapsed");
+      if (elapsedEl) elapsedEl.textContent = formatTime(Math.max(0, state.remainingSeconds));
+
+      if (state.remainingSeconds <= 0) {
+        stopClock();
+        if (typeof playBell === "function") playBell();
+        const { session, sessions } = saveFinishedSession("Focus mode", state.minutes);
+        if (typeof refreshStreak === "function") refreshStreak(sessions);
+        renderComplete(session);
+      }
+    }, 1000);
+  }
+
+  function cancelFocus() {
+    state.active = false;
+    stopClock();
+    notifyBlocker(false);
+    renderSetup();
+  }
+
+  function onFocusBodyClick(event) {
+    const button = event.target.closest("[data-focus-action]");
+    if (!button) return;
+
+    const action = button.dataset.focusAction;
+    const windows = window.taskademic && window.taskademic.windows;
+
+    if (action === "start") {
+      startFocus();
+    } else if (action === "cancel" || action === "setup") {
+      cancelFocus();
+    } else if (action === "close" && windows) {
+      windows.close("focus-window");
+    }
+  }
+
+  function initFocusMode() {
+    els.window = document.getElementById("focus-window");
+    els.body = document.getElementById("focus-window-body");
+    els.title = document.getElementById("focus-window-title");
+    els.close = document.getElementById("focus-close");
+    if (!els.window || !els.body || !els.title || !els.close) return;
+
+    const windows = window.taskademic && window.taskademic.windows;
+    if (!windows) return;
+
+    els.close.addEventListener("click", () => {
+      if (state.active) cancelFocus();
+      windows.close("focus-window");
+    });
+    els.body.addEventListener("click", onFocusBodyClick);
+
+    windows.register({
+      id: "focus-window",
+      triggerId: "btn-focus",
+      onOpen: () => {
+        if (!state.active) renderSetup();
+      },
+      onClose: () => {
+        if (!state.active) {
+          stopClock();
+          els.window.classList.remove("is-focusing");
+        }
+      },
+    });
+
+    window.taskademic = window.taskademic || {};
+    window.taskademic.focus = {
+      open: () => windows.open("focus-window"),
+      isActive: () => state.active,
+    };
+  }
+
+  document.addEventListener("DOMContentLoaded", initFocusMode);
+})();

@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="/css/streak.css">
   <link rel="stylesheet" href="/css/panels.css">
   <link rel="stylesheet" href="/css/windows.css">
+  <link rel="stylesheet" href="/css/focus.css">
   <link rel="stylesheet" href="/css/assistant.css">
 </head>
 <body>
@@ -118,6 +119,14 @@
       </div>
       <div class="window-body" id="timer-window-body"></div>
     </section>
+    <section class="tool-window focus-window" id="focus-window"
+             aria-label="Focus mode" aria-hidden="true" inert>
+      <div class="window-head">
+        <h2 class="window-title" id="focus-window-title">focus mode</h2>
+        <button class="window-close" id="focus-close" type="button" aria-label="Close focus mode">&times;</button>
+      </div>
+      <div class="window-body" id="focus-window-body"></div>
+    </section>
     <section class="tool-window placeholder-window" id="test-window"
              aria-label="Test mode" aria-hidden="true" inert>
       <div class="window-head">
@@ -159,6 +168,7 @@
   <script src="/stopwatch/app.js" defer></script>
   <script src="/js/windows.js" defer></script>
   <script src="/js/timer-window.js" defer></script>
+  <script src="/js/focus-mode.js" defer></script>
   <script src="/js/tool-windows.js" defer></script>
 </body>
 </html>

@@ -1,0 +1,184 @@
+/*
+ * Focus mode: pick a duration, start the countdown, and earn your streak when
+ * the timer finishes.
+ */
+
+.focus-setup,
+.focus-active,
+.focus-result {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 14px 4px;
+  overflow: auto;
+  text-align: center;
+}
+
+.focus-warning {
+  margin: 0;
+  max-width: 30ch;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.75;
+  letter-spacing: .04em;
+}
+
+.focus-duration {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--cream);
+  font: 800 13px/1 Nunito, system-ui, sans-serif;
+  letter-spacing: .05em;
+}
+
+.focus-duration input {
+  width: 78px;
+  padding: 9px 12px;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  background: rgba(0, 0, 0, .24);
+  color: var(--cream);
+  font: 800 15px/1 Nunito, system-ui, sans-serif;
+  text-align: center;
+}
+
+.focus-duration input:focus {
+  border-color: rgba(244, 230, 210, .55);
+  outline: none;
+}
+
+.focus-start,
+.focus-result-btn.is-primary {
+  padding: 12px 26px;
+  border: 1px solid var(--cream);
+  border-radius: 999px;
+  background: var(--cream);
+  color: #1b100b;
+  font: 800 13px/1 Nunito, system-ui, sans-serif;
+  letter-spacing: .07em;
+  cursor: pointer;
+  transition: transform .15s ease, box-shadow .2s ease;
+}
+
+.focus-start:hover,
+.focus-start:focus-visible,
+.focus-result-btn.is-primary:hover,
+.focus-result-btn.is-primary:focus-visible {
+  transform: translateY(-1px);
+  box-shadow: 0 0 22px rgba(244, 230, 210, .2);
+  outline: none;
+}
+
+.focus-orbit {
+  flex: 0 0 auto;
+  width: 104px;
+  height: 104px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(240, 211, 162, .42);
+  border-radius: 50%;
+  background: rgba(0, 0, 0, .16);
+  box-shadow:
+    0 0 0 12px rgba(244, 230, 210, .025),
+    0 0 42px rgba(240, 190, 112, .16);
+  animation: focus-breathe 3.2s ease-in-out infinite;
+}
+
+.focus-orbit svg {
+  width: 40px;
+  height: 40px;
+}
+
+@keyframes focus-breathe {
+  0%, 100% { transform: scale(1); opacity: .9; }
+  50% { transform: scale(1.035); opacity: 1; }
+}
+
+.focus-active-title,
+.focus-result-title {
+  margin: 0;
+  color: var(--cream);
+  font: 400 clamp(26px, 4vw, 34px)/1.15 "Bagel Fat One", system-ui, sans-serif;
+  letter-spacing: var(--tracking);
+}
+
+.focus-elapsed {
+  margin: 0;
+  color: var(--light-on);
+  font: 800 clamp(32px, 5vw, 46px)/1 Nunito, system-ui, sans-serif;
+  letter-spacing: .08em;
+}
+
+.focus-active-hint,
+.focus-result-msg {
+  margin: 0;
+  max-width: 34ch;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.75;
+  letter-spacing: .04em;
+}
+
+.focus-leave,
+.focus-result-btn {
+  padding: 11px 22px;
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, .2);
+  color: var(--cream);
+  font: 800 12px/1 Nunito, system-ui, sans-serif;
+  letter-spacing: .07em;
+  cursor: pointer;
+  transition: background .2s ease, border-color .2s ease;
+}
+
+.focus-leave:hover,
+.focus-leave:focus-visible,
+.focus-result-btn:hover,
+.focus-result-btn:focus-visible {
+  border-color: rgba(244, 230, 210, .55);
+  background: rgba(244, 230, 210, .08);
+  outline: none;
+}
+
+.focus-result-icon {
+  flex: 0 0 auto;
+  width: 68px;
+  height: 68px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(240, 211, 162, .6);
+  border-radius: 50%;
+  background: rgba(240, 211, 162, .08);
+  color: var(--light-on);
+  box-shadow: 0 0 28px rgba(240, 190, 112, .12);
+}
+
+.focus-result-icon svg {
+  width: 30px;
+  height: 30px;
+}
+
+.focus-result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .focus-orbit {
+    animation: none;
+  }
+
+  .focus-start,
+  .focus-leave,
+  .focus-result-btn {
+    transition: none;
+  }
+}
