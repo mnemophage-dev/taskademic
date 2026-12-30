@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "Taskademic Blocker",
+  "version": "1.0.0",
+  "description": "Blocks chosen distracting websites while a Taskademic Pomodoro, timer, or stopwatch is running.",
+  "permissions": ["tabs", "storage", "alarms"],
+  "host_permissions": ["<all_urls>"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://YOUR-SITE.vercel.app/*",
+        "http://localhost/*",
+        "http://127.0.0.1/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_start"
+    }
+  ]
+}

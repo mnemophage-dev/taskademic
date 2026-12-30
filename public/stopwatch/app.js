@@ -38,6 +38,9 @@ function initStopwatch() {
   document.getElementById("sw-start").addEventListener("click", () => {
     if (intervalId !== null) return;
     statusEl.textContent = "Running...";
+    if (typeof setTimerRunning === "function") {
+      setTimerRunning("stopwatch", true);
+    }
     intervalId = setInterval(() => {
       elapsedSeconds += 1;
       render();
@@ -46,6 +49,9 @@ function initStopwatch() {
 
   document.getElementById("sw-stop").addEventListener("click", () => {
     stopClock();
+    if (typeof setTimerRunning === "function") {
+      setTimerRunning("stopwatch", false);
+    }
     if (elapsedSeconds === 0) {
       statusEl.textContent = "Start the stopwatch first.";
       return;
@@ -62,6 +68,9 @@ function initStopwatch() {
 
   document.getElementById("sw-reset").addEventListener("click", () => {
     stopClock();
+    if (typeof setTimerRunning === "function") {
+      setTimerRunning("stopwatch", false);
+    }
     elapsedSeconds = 0;
     statusEl.textContent = "Reset.";
     render();
