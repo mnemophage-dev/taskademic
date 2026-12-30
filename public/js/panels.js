@@ -539,11 +539,19 @@
     body.append(wrap);
   }
 
+  const VERCEL_MAX_BYTES = 4.5 * 1024 * 1024;
+
   async function extractOfficeText(item) {
     if (typeof item.extractedText === "string") return item.extractedText;
+    if (item.file && item.file.size > VERCEL_MAX_BYTES) {
+      return "file is over 4.5 MB (Vercel upload limit). Please upload a smaller file or compress/export it.";
+    }
     const form = new FormData();
     form.append("file", item.file);
     const res = await fetch("/api/extract", { method: "POST", body: form });
+    if (res.status === 413) {
+      return "file is over 4.5 MB (Vercel upload limit). Please upload a smaller file or compress/export it.";
+    }
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || "Could not extract file content.");
     item.extractedText = data.text || "";
