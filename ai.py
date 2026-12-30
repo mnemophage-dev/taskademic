@@ -218,9 +218,21 @@ def grade_test(mode, items):
     )
     parsed = GradedTest.model_validate_json(reply.output_text)
 
+    # Match each grade to its question. Keep only the first grade per ID.
+    grades = {}
+    for r in parsed.results:
+        grades.setdefault(r.id, r)
+
+    missing = [str(item.get("id")) for item in items if item.get("id") not in grades]
+    if missing:
+        raise ValueError(
+            f"question {', '.join(missing)} was not graded. Please submit again."
+        )
+
     results = []
     total_score = 0
-    for r in parsed.results:
+    for item in items:
+        r = grades[item.get("id")]
         sc = max(0, min(10, int(r.score)))
         total_score += sc
         results.append(
@@ -232,7 +244,7 @@ def grade_test(mode, items):
                 "correct_answer": r.correct_answer,
             }
         )
-    max_score = len(results) * 10
+    max_score = len(items) * 10
     percentage = round((total_score / max_score) * 100) if max_score else 0
     return {
         "results": results,
