@@ -16,11 +16,28 @@ html[data-theme="light"] {
 
 html[data-theme="light"] body {
   background:
-    radial-gradient(ellipse 640px 700px at 50% 0, var(--lamp), var(--lamp-soft) 55%, transparent),
-    repeating-linear-gradient(180.6deg, rgba(120, 86, 48, .045) 0 2px, transparent 2px 41px),
-    repeating-linear-gradient(179.3deg, rgba(96, 66, 36, .06) 0 3px, transparent 3px 17px),
-    var(--wood-image),
-    var(--wood);
+    radial-gradient(ellipse 720px 680px at 50% 0, var(--lamp), var(--lamp-soft) 52%, transparent 78%),
+    repeating-linear-gradient(
+      90deg,
+      rgba(130, 88, 46, .04) 0 1px,
+      transparent 1px 180px
+    ),
+    repeating-linear-gradient(
+      180.8deg,
+      rgba(128, 86, 44, .06) 0 2px,
+      transparent 2px 26px,
+      rgba(255, 246, 230, .14) 26px 28px,
+      transparent 28px 58px
+    ),
+    repeating-linear-gradient(
+      179.2deg,
+      rgba(96, 62, 32, .055) 0 3px,
+      transparent 3px 15px,
+      rgba(160, 114, 68, .035) 15px 19px,
+      transparent 19px 39px
+    ),
+    linear-gradient(180deg, #f3e6d3 0%, #ead6ba 48%, #e2c9a6 100%);
+  transition: background .35s ease, color .35s ease;
 }
 
 html[data-theme="light"] .desk {
@@ -105,10 +122,19 @@ html[data-theme="light"] .assistant-msg.is-bot {
   border-color: rgba(74, 52, 34, .14);
 }
 
+html[data-theme="light"] .streak-label {
+  color: rgba(47, 33, 23, .78);
+}
+
+html[data-theme="light"] .streak-day.is-today .streak-label,
+html[data-theme="light"] .streak-day.is-lit .streak-label {
+  color: var(--cream);
+}
+
 html[data-theme="light"] .streak-dot {
-  background: rgba(74, 52, 34, .12);
-  border-color: rgba(74, 52, 34, .22);
-  box-shadow: inset 0 1px 2px rgba(74, 52, 34, .16);
+  background: rgba(74, 52, 34, .14);
+  border-color: rgba(74, 52, 34, .28);
+  box-shadow: inset 0 1px 2px rgba(74, 52, 34, .18);
 }
 
 html[data-theme="light"] .streak-day.is-lit .streak-dot,
