@@ -103,12 +103,13 @@
     try {
       const ctx = await panels.getActiveContext();
       const uploaded = panels.getUploadedFiles ? panels.getUploadedFiles() : [];
-      const activePdf = uploaded.find((item) => item && item.name === ctx.name && item.name.toLowerCase().endsWith(".pdf"));
+      const isVisualFile = (name) => /\.(pdf|png|jpe?g|webp|gif)$/i.test(name || "");
+      const activeVisual = uploaded.find((item) => item && item.name === ctx.name && isVisualFile(item.name));
 
       let res;
-      if (activePdf) {
+      if (activeVisual) {
         const form = new FormData();
-        form.append("file", activePdf.file);
+        form.append("file", activeVisual.file);
         form.append("question", question);
         res = await fetch("/api/assistant-file", { method: "POST", body: form });
       } else {
@@ -199,8 +200,8 @@
     if (!firstReadable) return;
 
     try {
-      if (firstReadable.name.toLowerCase().endsWith(".pdf")) {
-        addMessage(`Ready to visually analyze ${firstReadable.name} — ask me anything about it!`, "status");
+      if (/\.(pdf|png|jpe?g|webp|gif)$/i.test(firstReadable.name || "")) {
+        addMessage(`Ready to visually analyze ${firstReadable.name} — ask me anything or click "make lessons"!`, "status");
         return;
       }
       const text = panels.isTextFile(firstReadable.file)
