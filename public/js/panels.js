@@ -398,6 +398,18 @@
     savePersistedState();
   }
 
+  function removeGeneratedFile(id) {
+    const idx = state.generatedFiles.findIndex((item) => item.id === id);
+    if (idx === -1) return;
+    state.generatedFiles.splice(idx, 1);
+    if (state.openTabs.includes(id)) {
+      closeTab(id);
+    }
+    renderGeneratedFiles();
+    updateActiveFileButtons();
+    savePersistedState();
+  }
+
   function makeFileButton(item) {
     const li = document.createElement("li");
     li.className = "file-row";
@@ -437,19 +449,21 @@
     button.addEventListener("click", () => openFile(item.id));
     li.append(button);
 
-    if (item.source === "upload") {
-      const del = document.createElement("button");
-      del.type = "button";
-      del.className = "file-delete";
-      del.setAttribute("aria-label", `Delete ${item.name}`);
-      del.title = `Delete ${item.name}`;
-      del.textContent = "\u00d7";
-      del.addEventListener("click", (e) => {
-        e.stopPropagation();
+    const del = document.createElement("button");
+    del.type = "button";
+    del.className = "file-delete";
+    del.setAttribute("aria-label", `Delete ${item.name}`);
+    del.title = `Delete ${item.name}`;
+    del.textContent = "\u00d7";
+    del.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (item.source === "upload") {
         removeUploadedFile(item.id);
-      });
-      li.append(del);
-    }
+      } else {
+        removeGeneratedFile(item.id);
+      }
+    });
+    li.append(del);
 
     return li;
   }
@@ -630,7 +644,10 @@
   function renderMarkdown(body, text) {
     const container = document.createElement("div");
     container.className = "open-file-md";
-    const src = String(text ?? "").replace(/\r\n/g, "\n");
+    const src = String(text ?? "")
+      .replace(/\r\n/g, "\n")
+      .replace(/([^\n])\s+([•*-]\s+)/g, "$1\n$2")
+      .replace(/([^\n])\s+(\d+\.\s+)/g, "$1\n$2");
     const blocks = src.split(/(```[\s\S]*?```)/g);
 
     blocks.forEach((block) => {
