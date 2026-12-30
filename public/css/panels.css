@@ -453,27 +453,27 @@
 .open-file-head {
   flex: 0 0 auto;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: 18px;
-  padding: 24px 28px 18px;
+  gap: 12px;
+  padding: 14px 20px 10px;
   border-bottom: 1px solid rgba(244, 230, 210, .10);
 }
 
 .open-file-source {
-  margin: 0 0 6px;
+  margin: 0 0 2px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 800;
-  letter-spacing: .18em;
+  letter-spacing: .16em;
   text-transform: uppercase;
 }
 
 .open-file-title {
   margin: 0;
   color: var(--cream);
-  font: 400 clamp(20px, 2.6vw, 28px)/1.25 "Bagel Fat One", system-ui, sans-serif;
-  letter-spacing: var(--tracking);
+  font: 400 clamp(15px, 1.5vw, 19px)/1.2 "Bagel Fat One", system-ui, sans-serif;
+  letter-spacing: .06em;
   overflow-wrap: anywhere;
 }
 
@@ -502,7 +502,7 @@
   flex: 1;
   min-height: 0;
   overflow: auto;
-  padding: 22px 28px 28px;
+  padding: 14px 20px 20px;
   color: var(--cream);
 }
 
@@ -528,7 +528,7 @@
 
 .desk-notetabs {
   flex: 0 0 auto;
-  width: clamp(86px, 14vw, 128px);
+  width: clamp(76px, 11vw, 108px);
   display: flex;
   flex-direction: column;
   gap: 6px;

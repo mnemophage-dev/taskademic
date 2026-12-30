@@ -147,9 +147,41 @@
 
   async function handleGenerateClick() {
     if (busy || !window.taskademic || !window.taskademic.panels) return;
-    const ctx = await window.taskademic.panels.getActiveContext();
+    const panels = window.taskademic.panels;
+    const ctx = await panels.getActiveContext();
+    const uploaded = panels.getUploadedFiles ? panels.getUploadedFiles() : [];
+    const activeUpload = uploaded.find((item) => item && item.name === ctx.name) || uploaded[uploaded.length - 1];
+
+    if (activeUpload && !panels.isTextFile(activeUpload.file)) {
+      const status = addMessage(`visually analyzing ${activeUpload.name} to make lessons...`, "status");
+      setBusy(true);
+      try {
+        const form = new FormData();
+        form.append("file", activeUpload.file);
+        const res = await fetch("/api/lessons-file", { method: "POST", body: form });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || "Could not generate lessons from this file.");
+        const lessons = Array.isArray(data.lessons) ? data.lessons : [];
+        if (!lessons.length) throw new Error("No lessons were returned for this file.");
+        lessons.forEach((lesson) => {
+          const title = lesson.title || `Lesson ${lesson.id || ""}`.trim();
+          const meta = `${lesson.minutes || 15} min · ${lesson.difficulty || "easy"}`;
+          panels.addGeneratedFile({ name: `${title}.md`, content: `${title}\n${meta}\n\n${lesson.content || ""}` });
+        });
+        if (status) status.textContent = `added ${lessons.length} study file${lessons.length === 1 ? "" : "s"} to "made for you"`;
+        panels.open("right");
+        panels.showTab("generated");
+      } catch (err) {
+        if (status) status.remove();
+        addMessage(err.message || "Could not generate lessons right now.", "error");
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
+
     if (!ctx.text || !ctx.text.trim()) {
-      addMessage("Upload or open a text file first so I can turn it into study files.", "error");
+      addMessage("Upload or open any file first so I can turn it into study lessons.", "error");
       return;
     }
     await generateLessonsFromNotes(ctx.text, ctx.name);

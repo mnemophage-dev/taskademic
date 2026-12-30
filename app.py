@@ -62,6 +62,43 @@ def assistant():
         return jsonify({"error": f"Failed to answer question: {exc}"}), 500
 
 
+@app.route("/api/lessons-file", methods=["POST"])
+def lessons_file():
+    uploaded = request.files.get("file")
+    if not uploaded or not uploaded.filename:
+        return jsonify({"error": "No file provided"}), 400
+    try:
+        from google.genai import types
+        from ai import MODEL, LESSON_RULES, LessonList, get_client
+
+        mime = uploaded.mimetype or "application/octet-stream"
+        if uploaded.filename.lower().endswith(".pdf"):
+            mime = "application/pdf"
+        raw = uploaded.read()
+        client = get_client()
+        reply = client.models.generate_content(
+            model=MODEL,
+            config=types.GenerateContentConfig(
+                system_instruction=LESSON_RULES,
+                response_mime_type="application/json",
+                response_schema=LessonList,
+            ),
+            contents=[
+                types.Part.from_bytes(data=raw, mime_type=mime),
+                "Visually analyze this file and turn its contents into short study lessons, explanations, and practice points.",
+            ],
+        )
+        result = LessonList.model_validate_json(reply.text)
+        generated = [{"id": i, **lesson.model_dump()} for i, lesson in enumerate(result.lessons, start=1)]
+        return jsonify({"lessons": generated})
+    except ImportError:
+        return jsonify({"error": "AI packages are not installed. Run: pip install -r requirements.txt"}), 500
+    except KeyError:
+        return jsonify({"error": "API key is not configured on the server."}), 500
+    except Exception as exc:
+        return jsonify({"error": f"Failed to generate lessons from file: {exc}"}), 500
+
+
 @app.route("/api/assistant-file", methods=["POST"])
 def assistant_file():
     uploaded = request.files.get("file")
