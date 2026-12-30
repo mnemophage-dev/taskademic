@@ -833,12 +833,49 @@
         appendText(body, text, item.name);
         savePersistedState();
       } else if (kind === "office") {
-        appendNote(body, "extracting content...");
-        const text = await extractOfficeText(item);
-        if (!isStillOpen(id, body)) return;
-        body.replaceChildren();
-        appendText(body, text);
-        appendDownloadLink(body, item);
+        const isPpt = /\.(ppt|pptx)$/i.test(item.name || "");
+        if (isPpt && item.convertedPdfUrl) {
+          const frame = document.createElement("iframe");
+          frame.className = "open-file-frame";
+          frame.title = item.name;
+          frame.src = item.convertedPdfUrl;
+          body.append(frame);
+        } else if (isPpt && item.file && item.file.size <= VERCEL_MAX_BYTES) {
+          appendNote(body, "converting slides to PDF...");
+          try {
+            const form = new FormData();
+            form.append("file", item.file);
+            const res = await fetch("/api/convert-ppt", { method: "POST", body: form });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok && data.pdf_url) {
+              item.convertedPdfUrl = data.pdf_url;
+              if (!isStillOpen(id, body)) return;
+              body.replaceChildren();
+              const frame = document.createElement("iframe");
+              frame.className = "open-file-frame";
+              frame.title = item.name;
+              frame.src = data.pdf_url;
+              body.append(frame);
+              appendDownloadLink(body, item);
+              return;
+            }
+          } catch {}
+          if (!isStillOpen(id, body)) return;
+          body.replaceChildren();
+          appendNote(body, "extracting content...");
+          const text = await extractOfficeText(item);
+          if (!isStillOpen(id, body)) return;
+          body.replaceChildren();
+          appendText(body, text);
+          appendDownloadLink(body, item);
+        } else {
+          appendNote(body, "extracting content...");
+          const text = await extractOfficeText(item);
+          if (!isStillOpen(id, body)) return;
+          body.replaceChildren();
+          appendText(body, text);
+          appendDownloadLink(body, item);
+        }
       } else if (kind === "image") {
         const image = document.createElement("img");
         image.className = "open-file-image";

@@ -225,6 +225,111 @@ def assistant_file():
         return jsonify({"error": f"Failed to analyze file: {exc}"}), 500
 
 
+@app.route("/api/convert-ppt", methods=["POST"])
+def convert_ppt():
+    import os
+    import time
+    import uuid
+    import json
+    import urllib.request
+    import urllib.error
+    from dotenv import load_dotenv
+
+    load_dotenv()
+    api_key = (os.environ.get("CLOUDCONVERT_API_KEY") or "").strip()
+    if not api_key:
+        return jsonify({"error": "CLOUDCONVERT_API_KEY is not configured on the server."}), 500
+
+    uploaded = request.files.get("file")
+    if not uploaded or not uploaded.filename:
+        return jsonify({"error": "No file provided"}), 400
+
+    filename = uploaded.filename
+    raw = uploaded.read()
+    headers = {
+        "Authorization": f"Bearer {api_key}",
+        "Content-Type": "application/json",
+    }
+
+    try:
+        # 1. Create a CloudConvert job: import/upload -> convert to pdf -> export/url
+        job_payload = {
+            "tasks": {
+                "import-file": {"operation": "import/upload"},
+                "convert-file": {
+                    "operation": "convert",
+                    "input": "import-file",
+                    "output_format": "pdf",
+                },
+                "export-file": {
+                    "operation": "export/url",
+                    "input": "convert-file",
+                },
+            }
+        }
+        req = urllib.request.Request(
+            "https://api.cloudconvert.com/v2/jobs",
+            data=json.dumps(job_payload).encode("utf-8"),
+            headers=headers,
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            job = json.loads(resp.read().decode("utf-8"))["data"]
+
+        job_id = job["id"]
+        import_task = next(t for t in job["tasks"] if t["name"] == "import-file")
+        upload_form = import_task["result"]["form"]
+        upload_url = upload_form["url"]
+        upload_params = upload_form["parameters"]
+
+        # 2. Upload file bytes as multipart/form-data to CloudConvert's upload URL
+        boundary = f"----Taskademic{uuid.uuid4().hex}"
+        chunks = []
+        for k, v in upload_params.items():
+            chunks.append(f"--{boundary}\r\n".encode("utf-8"))
+            chunks.append(f'Content-Disposition: form-data; name="{k}"\r\n\r\n'.encode("utf-8"))
+            chunks.append(str(v).encode("utf-8"))
+            chunks.append(b"\r\n")
+        chunks.append(f"--{boundary}\r\n".encode("utf-8"))
+        chunks.append(f'Content-Disposition: form-data; name="file"; filename="{filename}"\r\n'.encode("utf-8"))
+        chunks.append(b"Content-Type: application/octet-stream\r\n\r\n")
+        chunks.append(raw)
+        chunks.append(f"\r\n--{boundary}--\r\n".encode("utf-8"))
+        body = b"".join(chunks)
+
+        up_req = urllib.request.Request(
+            upload_url,
+            data=body,
+            headers={"Content-Type": f"multipart/form-data; boundary={boundary}"},
+            method="POST",
+        )
+        with urllib.request.urlopen(up_req, timeout=30) as _:
+            pass
+
+        # 3. Poll until the export task finishes and return the signed PDF URL
+        status_url = f"https://api.cloudconvert.com/v2/jobs/{job_id}"
+        for _ in range(25):
+            st_req = urllib.request.Request(status_url, headers=headers, method="GET")
+            with urllib.request.urlopen(st_req, timeout=15) as st_resp:
+                st_data = json.loads(st_resp.read().decode("utf-8"))["data"]
+            if st_data.get("status") == "finished":
+                export_task = next(t for t in st_data["tasks"] if t["name"] == "export-file")
+                files = (export_task.get("result") or {}).get("files") or []
+                if files and files[0].get("url"):
+                    return jsonify({"pdf_url": files[0]["url"]})
+                return jsonify({"error": "Conversion finished but no PDF URL was returned."}), 500
+            if st_data.get("status") == "error":
+                return jsonify({"error": "CloudConvert failed to convert this presentation."}), 500
+            time.sleep(1.5)
+
+        return jsonify({"error": "Conversion timed out. Please try again."}), 504
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", errors="replace")
+        return jsonify({"error": f"CloudConvert error ({exc.code}): {detail[:200]}"}), 500
+    except Exception as exc:
+        return jsonify({"error": f"Conversion failed: {exc}"}), 500
+
+
 @app.route("/api/extract", methods=["POST"])
 def extract_file():
     import io
