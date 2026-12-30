@@ -242,17 +242,43 @@ def extract_file():
     try:
         if name.endswith(".pptx"):
             with zipfile.ZipFile(io.BytesIO(raw)) as zf:
+                names = zf.namelist()
                 slides = sorted(
-                    [f for f in zf.namelist() if re.match(r"ppt/slides/slide\d+\.xml$", f)],
-                    key=lambda p: int(re.search(r"(\d+)", p).group(1)),
+                    [f for f in names if re.match(r"(?i)^ppt/slides/slide\d+\.xml$", f)],
+                    key=lambda p: int(re.search(r"(\d+)\.xml$", p, re.I).group(1)),
                 )
+                notes_map = {}
+                for nf in names:
+                    m = re.match(r"(?i)^ppt/notesSlides/notesSlide(\d+)\.xml$", nf)
+                    if m:
+                        n_root = ET.fromstring(zf.read(nf))
+                        n_texts = [el.text.strip() for el in n_root.iter() if el.tag.endswith("}t") and el.text and el.text.strip()]
+                        if n_texts:
+                            notes_map[int(m.group(1))] = " ".join(n_texts)
                 parts = []
-                for idx, slide_path in enumerate(slides, start=1):
+                for slide_path in slides:
+                    idx = int(re.search(r"(\d+)\.xml$", slide_path, re.I).group(1))
                     root = ET.fromstring(zf.read(slide_path))
-                    texts = [el.text.strip() for el in root.iter() if el.tag.endswith("}t") and el.text and el.text.strip()]
-                    if texts:
-                        parts.append(f"--- Slide {idx} ---\n" + "\n".join(texts))
-                return jsonify({"text": "\n\n".join(parts) or "(no text found in slides)"})
+                    lines = []
+                    for p in root.iter():
+                        if p.tag.endswith("}p"):
+                            line = "".join(el.text for el in p.iter() if el.tag.endswith("}t") and el.text)
+                            if line.strip():
+                                lines.append(line.strip())
+                    if not lines:
+                        lines = [el.text.strip() for el in root.iter() if el.tag.endswith("}t") and el.text and el.text.strip()]
+                    note = notes_map.get(idx, "")
+                    block = []
+                    if lines:
+                        block.append("\n".join(lines))
+                    if note:
+                        block.append(f"Speaker Notes: {note}")
+                    if block:
+                        parts.append(f"--- Slide {idx} ---\n" + "\n".join(block))
+                return jsonify({"text": "\n\n".join(parts) or "(no text found in slides — this presentation may contain image-only slides)"})
+
+        if name.endswith(".ppt"):
+            return jsonify({"error": "Legacy .ppt files aren't supported directly. Please save/export it as .pptx or .pdf and upload again."}), 400
 
         if name.endswith(".docx"):
             with zipfile.ZipFile(io.BytesIO(raw)) as zf:

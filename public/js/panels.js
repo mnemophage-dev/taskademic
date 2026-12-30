@@ -514,7 +514,7 @@
     if (type === "application/pdf" || ext === "pdf") return "pdf";
     if (type.startsWith("audio/") || ["mp3", "wav", "ogg", "m4a", "flac"].includes(ext)) return "audio";
     if (type.startsWith("video/") || ["mp4", "webm", "mov", "mkv"].includes(ext)) return "video";
-    if (["pptx", "docx", "xlsx"].includes(ext)) return "office";
+    if (["ppt", "pptx", "docx", "xlsx"].includes(ext)) return "office";
     if (
       type.startsWith("text/") ||
       TEXT_MIME_TYPES.has(type) ||
