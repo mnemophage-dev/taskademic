@@ -11,7 +11,7 @@
   "content_scripts": [
     {
       "matches": [
-        "https://YOUR-SITE.vercel.app/*",
+        "https://taskademic-olive.vercel.app/*",
         "http://localhost/*",
         "http://127.0.0.1/*"
       ],
