@@ -265,6 +265,7 @@ def convert_ppt():
                 "export-file": {
                     "operation": "export/url",
                     "input": "convert-file",
+                    "inline": True,
                 },
             }
         }

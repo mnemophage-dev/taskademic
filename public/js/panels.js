@@ -846,7 +846,7 @@
             const form = new FormData();
             form.append("file", item.file);
             const res = await fetch("/api/convert-ppt", { method: "POST", body: form });
-            const data = await res.json().catch(() => ({}));
+            
             if (res.ok) {
               const contentType = res.headers.get("content-type") || "";
               let pdfSrc = "";
