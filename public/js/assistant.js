@@ -153,7 +153,7 @@
     const uploaded = panels.getUploadedFiles ? panels.getUploadedFiles() : [];
     const activeUpload = uploaded.find((item) => item && item.name === ctx.name) || uploaded[uploaded.length - 1];
 
-    if (activeUpload && !panels.isTextFile(activeUpload.file)) {
+    if (activeUpload && /\.(pdf|png|jpe?g|webp|gif)$/i.test(activeUpload.name)) {
       const status = addMessage(`visually analyzing ${activeUpload.name} to make lessons...`, "status");
       setBusy(true);
       try {
