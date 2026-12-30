@@ -1,7 +1,5 @@
 from flask import Flask, jsonify, request
 from streak import get_streak
-from ai import make_lessons
-from assistant import answer_question
 
 app = Flask(__name__, static_folder="public", static_url_path="")
 
@@ -34,8 +32,11 @@ def lessons():
     if not notes:
         return jsonify({"error": "notes text is required"}), 400
     try:
+        from ai import make_lessons
         generated = make_lessons(notes)
         return jsonify({"lessons": generated})
+    except ImportError:
+        return jsonify({"error": "AI packages are not installed. Run: pip install -r requirements.txt"}), 500
     except KeyError:
         return jsonify({"error": "API key is not configured on the server."}), 500
     except Exception as exc:
@@ -52,8 +53,11 @@ def assistant():
     if not lesson_text:
         return jsonify({"error": "Please upload or open a file first so I have study material to work with."}), 400
     try:
+        from assistant import answer_question
         answer = answer_question(lesson_text, question)
         return jsonify({"answer": answer})
+    except ImportError:
+        return jsonify({"error": "AI packages are not installed. Run: pip install -r requirements.txt"}), 500
     except KeyError:
         return jsonify({"error": "API key is not configured on the server."}), 500
     except Exception as exc:
