@@ -7,7 +7,10 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Nunito:wght@500;800&display=swap">
   <link rel="stylesheet" href="/css/desk.css">
-  <link rel="stylesheet" href="/css/streak.css">\n  <link rel="stylesheet" href="/css/panels.css">\n  <link rel="stylesheet" href="/css/windows.css">
+  <link rel="stylesheet" href="/css/streak.css">
+  <link rel="stylesheet" href="/css/panels.css">
+  <link rel="stylesheet" href="/css/windows.css">
+  <link rel="stylesheet" href="/css/assistant.css">
 </head>
 <body>
   <header class="topbar">
@@ -58,7 +61,9 @@
           <button class="upload-btn" id="files-upload-btn" type="button">upload files</button>
         </div>
       </div>
-    </aside>\n\n    <button class="side-handle handle-right" id="handle-right" type="button"
+    </aside>
+
+    <button class="side-handle handle-right" id="handle-right" type="button"
             aria-controls="panel-right" aria-expanded="false"
             aria-label="Open made for you and assistant" title="made for you and assistant">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
@@ -80,11 +85,20 @@
           </div>
         </section>
         <section class="panel-view" id="view-assistant" role="tabpanel" aria-labelledby="tab-assistant" hidden>
-          <div class="dropzone">
+          <div class="dropzone assistant-wrap">
+            <div class="assistant-context">
+              <span class="assistant-context-name" id="assistant-context-name">no file selected</span>
+              <button class="assistant-generate-btn" id="assistant-generate-btn" type="button">make lessons</button>
+            </div>
             <div class="panel-empty" id="assistant-empty">
               <svg width="68" height="68" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="12" r="9"/><circle cx="10.5" cy="12" r="6"/><path d="M19 9h1.5a3 3 0 0 1 0 6H19M8 12c0-3 5-3 5 0s-3 2.5-3 .8"/></svg>
-              <p>still brewing . . . check back soon</p>
+              <p>upload a file or ask a question about your notes</p>
             </div>
+            <div class="assistant-messages" id="assistant-messages" aria-live="polite" hidden></div>
+            <form class="assistant-form" id="assistant-form">
+              <input class="assistant-input" id="assistant-input" type="text" placeholder="ask about your study material..." autocomplete="off">
+              <button class="assistant-send" id="assistant-send" type="submit">send</button>
+            </form>
           </div>
         </section>
       </div>
@@ -94,7 +108,9 @@
         <button class="panel-tab" id="tab-assistant" type="button"
                 role="tab" aria-selected="false" aria-controls="view-assistant" tabindex="-1">assistant</button>
       </div>
-    </aside>\n\n    <section class="tool-window timer-window" id="timer-window"
+    </aside>
+
+    <section class="tool-window timer-window" id="timer-window"
              aria-label="Timers" aria-hidden="true" inert>
       <div class="window-head">
         <h2 class="window-title" id="timer-window-title">pick a timer</h2>
@@ -136,6 +152,8 @@
   <script src="/shared.js" defer></script>
   <script src="/js/streak.js" defer></script>
   <script src="/js/panels.js" defer></script>
+  <script src="/js/assistant.js" defer></script>
+  <script src="/blocker.js" defer></script>
   <script src="/pomodoro/app.js" defer></script>
   <script src="/timer/app.js" defer></script>
   <script src="/stopwatch/app.js" defer></script>

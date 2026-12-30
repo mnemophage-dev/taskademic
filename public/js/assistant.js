@@ -1,0 +1,184 @@
+/*
+ * Connects the right-panel "assistant" tab, the "made for you" generated files
+ * tab, and the left-panel file uploads to /api/lessons and /api/assistant.
+ */
+
+(function () {
+  "use strict";
+
+  const els = {};
+  let busy = false;
+
+  function cacheElements() {
+    els.messages = document.getElementById("assistant-messages");
+    els.empty = document.getElementById("assistant-empty");
+    els.form = document.getElementById("assistant-form");
+    els.input = document.getElementById("assistant-input");
+    els.send = document.getElementById("assistant-send");
+    els.contextName = document.getElementById("assistant-context-name");
+    els.generateBtn = document.getElementById("assistant-generate-btn");
+  }
+
+  function addMessage(text, kind = "bot") {
+    if (!els.messages) return null;
+    if (els.empty) els.empty.hidden = true;
+    els.messages.hidden = false;
+
+    const div = document.createElement("div");
+    div.className = `assistant-msg is-${kind}`;
+    div.textContent = text;
+    els.messages.append(div);
+    els.messages.scrollTop = els.messages.scrollHeight;
+    return div;
+  }
+
+  function setBusy(nextBusy) {
+    busy = nextBusy;
+    if (els.send) els.send.disabled = nextBusy;
+    if (els.input) els.input.disabled = nextBusy;
+    if (els.generateBtn) els.generateBtn.disabled = nextBusy;
+  }
+
+  async function refreshContextLabel() {
+    if (!els.contextName || !window.taskademic || !window.taskademic.panels) return;
+    const ctx = await window.taskademic.panels.getActiveContext();
+    els.contextName.textContent = ctx.name ? ctx.name : "no file selected";
+    els.contextName.title = ctx.name || "";
+  }
+
+  async function generateLessonsFromNotes(notes, sourceName) {
+    const panels = window.taskademic && window.taskademic.panels;
+    if (!panels) return;
+
+    const status = addMessage(`generating lessons from ${sourceName || "your notes"}...`, "status");
+    setBusy(true);
+
+    try {
+      const res = await fetch("/api/lessons", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ notes }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || "Could not generate lessons.");
+      }
+
+      const lessons = Array.isArray(data.lessons) ? data.lessons : [];
+      if (!lessons.length) {
+        throw new Error("No lessons were returned for these notes.");
+      }
+
+      lessons.forEach((lesson) => {
+        const title = lesson.title || `Lesson ${lesson.id || ""}`.trim();
+        const meta = `${lesson.minutes || 15} min · ${lesson.difficulty || "easy"}`;
+        const content = `${title}\n${meta}\n\n${lesson.content || ""}`;
+        panels.addGeneratedFile({
+          name: `${title}.md`,
+          content,
+        });
+      });
+
+      if (status) status.textContent = `added ${lessons.length} study file${lessons.length === 1 ? "" : "s"} to "made for you"`;
+      panels.open("right");
+      panels.showTab("generated");
+    } catch (err) {
+      if (status) status.remove();
+      addMessage(err.message || "Could not generate lessons right now.", "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function askAssistant(question) {
+    const panels = window.taskademic && window.taskademic.panels;
+    if (!panels) return;
+
+    const ctx = await panels.getActiveContext();
+    if (!ctx.text || !ctx.text.trim()) {
+      addMessage("Upload or open a text file first so I have study material to work with.", "error");
+      return;
+    }
+
+    addMessage(question, "user");
+    const thinking = addMessage("thinking...", "status");
+    setBusy(true);
+
+    try {
+      const res = await fetch("/api/assistant", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          lesson_text: ctx.text,
+          question,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || "Could not reach the assistant.");
+      }
+      if (thinking) thinking.remove();
+      addMessage(data.answer || "I didn't get an answer back.", "bot");
+    } catch (err) {
+      if (thinking) thinking.remove();
+      addMessage(err.message || "Something went wrong.", "error");
+    } finally {
+      setBusy(false);
+      if (els.input) els.input.focus({ preventScroll: true });
+    }
+  }
+
+  function handleFormSubmit(event) {
+    event.preventDefault();
+    if (busy || !els.input) return;
+    const prompt = els.input.value.trim();
+    if (!prompt) return;
+    els.input.value = "";
+    askAssistant(prompt);
+  }
+
+  async function handleGenerateClick() {
+    if (busy || !window.taskademic || !window.taskademic.panels) return;
+    const ctx = await window.taskademic.panels.getActiveContext();
+    if (!ctx.text || !ctx.text.trim()) {
+      addMessage("Upload or open a text file first so I can turn it into study files.", "error");
+      return;
+    }
+    await generateLessonsFromNotes(ctx.text, ctx.name);
+  }
+
+  async function handleFilesUploaded(event) {
+    const panels = window.taskademic && window.taskademic.panels;
+    if (!panels) return;
+    const files = (event.detail && event.detail.files) || [];
+    await refreshContextLabel();
+
+    const firstText = files.find((item) => item && panels.isTextFile(item.file));
+    if (!firstText) return;
+
+    try {
+      const text = await firstText.file.text();
+      if (text.trim()) {
+        await generateLessonsFromNotes(text, firstText.name);
+      }
+    } catch {
+      addMessage(`Could not read ${firstText.name}.`, "error");
+    }
+  }
+
+  function initAssistant() {
+    cacheElements();
+    if (!els.form || !els.messages) return;
+
+    els.form.addEventListener("submit", handleFormSubmit);
+    if (els.generateBtn) {
+      els.generateBtn.addEventListener("click", handleGenerateClick);
+    }
+
+    window.addEventListener("files:uploaded", handleFilesUploaded);
+    window.addEventListener("file:opened", refreshContextLabel);
+    refreshContextLabel();
+  }
+
+  document.addEventListener("DOMContentLoaded", initAssistant);
+})();
