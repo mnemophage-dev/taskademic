@@ -973,6 +973,9 @@
           return { name: opened.name, text: "" };
         }
       }
+      if (detectKind(opened.file) === "image") {
+        return { name: opened.name, text: "" };
+      }
     }
     for (let i = state.uploadedFiles.length - 1; i >= 0; i -= 1) {
       const item = state.uploadedFiles[i];
@@ -986,6 +989,9 @@
         } catch {
           continue;
         }
+      }
+      if (kind === "image") {
+        return { name: item.name, text: "" };
       }
     }
     if (state.generatedFiles.length) {
@@ -1049,7 +1055,7 @@
       getGeneratedFiles: () => state.generatedFiles.slice(),
       getActiveContext,
       isTextFile: (file) => Boolean(file) && detectKind(file) === "text",
-      isReadableFile: (file) => Boolean(file) && ["text", "office", "pdf"].includes(detectKind(file)),
+      isReadableFile: (file) => Boolean(file) && ["text", "office", "pdf", "image"].includes(detectKind(file)),
       extractFileText: extractOfficeText,
     };
   }
