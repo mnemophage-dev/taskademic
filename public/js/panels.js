@@ -768,11 +768,26 @@
           return { name: opened.name, text: "" };
         }
       }
+      if (detectKind(opened.file) === "pdf") {
+        try {
+          return { name: opened.name, text: await extractOfficeText(opened) };
+        } catch {
+          return { name: opened.name, text: "" };
+        }
+      }
     }
     for (let i = state.uploadedFiles.length - 1; i >= 0; i -= 1) {
       const item = state.uploadedFiles[i];
-      if (detectKind(item.file) === "text") {
+      const kind = detectKind(item.file);
+      if (kind === "text") {
         return { name: item.name, text: await item.file.text() };
+      }
+      if (kind === "office" || kind === "pdf") {
+        try {
+          return { name: item.name, text: await extractOfficeText(item) };
+        } catch {
+          continue;
+        }
       }
     }
     if (state.generatedFiles.length) {
@@ -832,6 +847,8 @@
       getGeneratedFiles: () => state.generatedFiles.slice(),
       getActiveContext,
       isTextFile: (file) => Boolean(file) && detectKind(file) === "text",
+      isReadableFile: (file) => Boolean(file) && ["text", "office", "pdf"].includes(detectKind(file)),
+      extractFileText: extractOfficeText,
     };
   }
 

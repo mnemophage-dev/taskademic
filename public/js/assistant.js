@@ -149,16 +149,20 @@
     const files = (event.detail && event.detail.files) || [];
     await refreshContextLabel();
 
-    const firstText = files.find((item) => item && panels.isTextFile(item.file));
-    if (!firstText) return;
+    const firstReadable = files.find((item) =>
+      item && (panels.isReadableFile ? panels.isReadableFile(item.file) : panels.isTextFile(item.file))
+    );
+    if (!firstReadable) return;
 
     try {
-      const text = await firstText.file.text();
-      if (text.trim()) {
-        await generateLessonsFromNotes(text, firstText.name);
+      const text = panels.isTextFile(firstReadable.file)
+        ? await firstReadable.file.text()
+        : await panels.extractFileText(firstReadable);
+      if (text && text.trim()) {
+        await generateLessonsFromNotes(text, firstReadable.name);
       }
     } catch {
-      addMessage(`Could not read ${firstText.name}.`, "error");
+      addMessage(`Could not read ${firstReadable.name}.`, "error");
     }
   }
 
