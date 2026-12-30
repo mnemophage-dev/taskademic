@@ -192,7 +192,21 @@ function renderStreakCalendar(sessions = loadSessions()) {
       ${STREAK_DAY_LABELS.map((l) => `<span>${l}</span>`).join("")}
     </div>
     <div class="streak-cal-grid">${cells.join("")}</div>
+    <div class="streak-cal-footer">
+      <button class="streak-today-btn" type="button" data-cal-today>today</button>
+    </div>
   `;
+
+  const todayBtn = pop.querySelector("[data-cal-today]");
+  if (todayBtn) {
+    todayBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const [ty, tm] = getLocalToday().split("-").map(Number);
+      calendarYear = ty;
+      calendarMonth = tm - 1;
+      renderStreakCalendar();
+    });
+  }
 
   pop.querySelectorAll("[data-cal-nav]").forEach((btn) => {
     btn.addEventListener("click", (e) => {
