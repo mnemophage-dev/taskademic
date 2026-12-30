@@ -847,17 +847,28 @@
             form.append("file", item.file);
             const res = await fetch("/api/convert-ppt", { method: "POST", body: form });
             const data = await res.json().catch(() => ({}));
-            if (res.ok && data.pdf_url) {
-              item.convertedPdfUrl = data.pdf_url;
-              if (!isStillOpen(id, body)) return;
-              body.replaceChildren();
-              const frame = document.createElement("iframe");
-              frame.className = "open-file-frame";
-              frame.title = item.name;
-              frame.src = data.pdf_url;
-              body.append(frame);
-              appendDownloadLink(body, item);
-              return;
+            if (res.ok) {
+              const contentType = res.headers.get("content-type") || "";
+              let pdfSrc = "";
+              if (contentType.includes("application/pdf")) {
+                const blob = await res.blob();
+                pdfSrc = URL.createObjectURL(blob);
+              } else {
+                const data = await res.json().catch(() => ({}));
+                pdfSrc = data.pdf_url || "";
+              }
+              if (pdfSrc) {
+                item.convertedPdfUrl = pdfSrc;
+                if (!isStillOpen(id, body)) return;
+                body.replaceChildren();
+                const frame = document.createElement("iframe");
+                frame.className = "open-file-frame";
+                frame.title = item.name;
+                frame.src = pdfSrc;
+                body.append(frame);
+                appendDownloadLink(body, item);
+                return;
+              }
             }
           } catch {}
           if (!isStillOpen(id, body)) return;
