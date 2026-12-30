@@ -110,6 +110,30 @@ svg {
 .desk p { margin: 0; color: var(--muted); line-height: 1.9; letter-spacing: .09em; }
 
 @media (max-width: 800px) {
-  .topbar { grid-template-columns: 1fr; justify-items: center; }
-  .tools { gap: 22px; }
+  html,
+  body {
+    overflow-x: hidden;
+  }
+
+  .topbar {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    gap: 18px;
+    width: 100%;
+    padding: 20px 16px;
+  }
+
+  .logo { justify-content: center; }
+
+  .tools {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: clamp(8px, 2.5vw, 22px);
+    max-width: 100%;
+  }
+
+  .tool {
+    width: clamp(42px, 12vw, 54px);
+    height: clamp(42px, 12vw, 54px);
+  }
 }

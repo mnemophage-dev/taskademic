@@ -445,6 +445,7 @@
 .open-file {
   flex: 1;
   min-height: 0;
+  min-width: 0;
   width: 100%;
   display: flex;
   flex-direction: column;
@@ -678,8 +679,13 @@
 
 @media (max-width: 800px) {
   .workspace {
-    --panel-width: calc(100vw - 24px);
+    --panel-width: calc(100% - 24px);
     --panel-gap: 12px;
+  }
+
+  .workspace > .desk {
+    width: calc(100% - 24px);
+    margin: 0 auto 20px;
   }
 
   .side-panel {
