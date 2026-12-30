@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="/css/windows.css">
   <link rel="stylesheet" href="/css/focus.css">
   <link rel="stylesheet" href="/css/schedule.css">
+  <link rel="stylesheet" href="/css/test.css">
   <link rel="stylesheet" href="/css/assistant.css">
   <link rel="stylesheet" href="/css/light.css">
 </head>
@@ -133,20 +134,13 @@
       </div>
       <div class="window-body" id="focus-window-body"></div>
     </section>
-    <section class="tool-window placeholder-window" id="test-window"
+    <section class="tool-window test-window" id="test-window"
              aria-label="Test mode" aria-hidden="true" inert>
       <div class="window-head">
         <h2 class="window-title">test mode</h2>
         <button class="window-close" type="button" aria-label="Close test mode" data-window-close>&times;</button>
       </div>
-      <div class="window-body">
-        <div class="dropzone">
-          <div class="panel-empty">
-            <svg width="68" height="68" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="12" r="9"/><circle cx="10.5" cy="12" r="6"/><path d="M19 9h1.5a3 3 0 0 1 0 6H19M8 12c0-3 5-3 5 0s-3 2.5-3 .8"/></svg>
-            <p>still brewing . . . check back soon</p>
-          </div>
-        </div>
-      </div>
+      <div class="window-body" id="test-window-body"></div>
     </section>
     <section class="tool-window schedule-window" id="schedule-window"
              aria-label="Schedule" aria-hidden="true" inert>
@@ -170,6 +164,7 @@
   <script src="/js/timer-window.js" defer></script>
   <script src="/js/focus-mode.js" defer></script>
   <script src="/js/schedule.js" defer></script>
+  <script src="/js/test-mode.js" defer></script>
   <script src="/js/tool-windows.js" defer></script>
 </body>
 </html>

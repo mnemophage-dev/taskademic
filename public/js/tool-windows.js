@@ -13,8 +13,7 @@
     const windows = window.taskademic && window.taskademic.windows;
     if (!windows) return;
 
-    // Test mode is still a placeholder; schedule is registered by js/schedule.js.
-    windows.register({ id: "test-window", triggerId: "btn-test" });
+    // Both test mode (js/test-mode.js) and schedule (js/schedule.js) register themselves.
   }
 
   document.addEventListener("DOMContentLoaded", initToolWindows);

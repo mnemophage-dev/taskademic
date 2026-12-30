@@ -43,6 +43,99 @@ def lessons():
         return jsonify({"error": f"Failed to generate lessons: {exc}"}), 500
 
 
+@app.route("/api/test", methods=["POST"])
+def generate_test():
+    data = request.get_json(silent=True) or {}
+    notes = (data.get("notes") or "").strip()
+    mode = (data.get("mode") or "mcq").strip().lower()
+    count = data.get("count", 5)
+    if not notes:
+        return jsonify({"error": "notes text is required"}), 400
+    if mode not in ("mcq", "short", "long"):
+        return jsonify({"error": "mode must be mcq, short, or long"}), 400
+    try:
+        from ai import make_test
+        questions = make_test(notes, mode=mode, count=count)
+        return jsonify({"mode": mode, "questions": questions})
+    except ImportError:
+        return jsonify({"error": "AI packages are not installed. Run: pip install -r requirements.txt"}), 500
+    except KeyError:
+        return jsonify({"error": "API key is not configured on the server."}), 500
+    except Exception as exc:
+        return jsonify({"error": f"Failed to generate test: {exc}"}), 500
+
+
+@app.route("/api/test/grade", methods=["POST"])
+def grade_test_route():
+    data = request.get_json(silent=True) or {}
+    mode = (data.get("mode") or "short").strip().lower()
+    items = data.get("items") or []
+    if not isinstance(items, list) or not items:
+        return jsonify({"error": "items list is required"}), 400
+    try:
+        from ai import grade_test
+        graded = grade_test(mode, items)
+        return jsonify(graded)
+    except ImportError:
+        return jsonify({"error": "AI packages are not installed. Run: pip install -r requirements.txt"}), 500
+    except KeyError:
+        return jsonify({"error": "API key is not configured on the server."}), 500
+    except Exception as exc:
+        return jsonify({"error": f"Failed to grade test: {exc}"}), 500
+
+
+@app.route("/api/test-file", methods=["POST"])
+def generate_test_from_file():
+    uploaded = request.files.get("file")
+    mode = (request.form.get("mode") or "mcq").strip().lower()
+    count = max(1, min(10, int(request.form.get("count") or 5)))
+    if not uploaded or not uploaded.filename:
+        return jsonify({"error": "No file provided"}), 400
+    if mode not in ("mcq", "short", "long"):
+        return jsonify({"error": "mode must be mcq, short, or long"}), 400
+    try:
+        from google.genai import types
+        from ai import MODEL, TEST_RULES, McqTest, TextTest, get_client
+
+        mime = uploaded.mimetype or "application/octet-stream"
+        if uploaded.filename.lower().endswith(".pdf"):
+            mime = "application/pdf"
+        raw = uploaded.read()
+        schema_cls = McqTest if mode == "mcq" else TextTest
+        client = get_client()
+        reply = client.models.generate_content(
+            model=MODEL,
+            config=types.GenerateContentConfig(
+                system_instruction=TEST_RULES[mode],
+                response_mime_type="application/json",
+                response_schema=schema_cls,
+            ),
+            contents=[
+                types.Part.from_bytes(data=raw, mime_type=mime),
+                f"Read EVERY page and section of this file carefully, understand all concepts, formulas, diagrams, and examples, and create exactly {count} {mode.upper()} questions covering the entire document.",
+            ],
+        )
+        result = schema_cls.model_validate_json(reply.text)
+        questions = []
+        for idx, q in enumerate(result.questions[:count], start=1):
+            item = {"id": idx, **q.model_dump()}
+            if mode == "mcq":
+                opts = [str(o) for o in item.get("options", [])][:4]
+                while len(opts) < 4:
+                    opts.append("None")
+                item["options"] = opts
+                ci = item.get("correct_index", 0)
+                item["correct_index"] = ci if ci in (0, 1, 2, 3) else 0
+            questions.append(item)
+        return jsonify({"mode": mode, "questions": questions})
+    except ImportError:
+        return jsonify({"error": "AI packages are not installed. Run: pip install -r requirements.txt"}), 500
+    except KeyError:
+        return jsonify({"error": "API key is not configured on the server."}), 500
+    except Exception as exc:
+        return jsonify({"error": f"Failed to generate test from file: {exc}"}), 500
+
+
 @app.route("/api/assistant", methods=["POST"])
 def assistant():
     data = request.get_json(silent=True) or {}
