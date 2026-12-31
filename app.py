@@ -143,7 +143,7 @@ def assistant():
         return jsonify({"error": "question is required"}), 400
     try:
         from assistant import answer_question
-        answer = answer_question(lesson_text, question)
+        answer = answer_question(lesson_text, question, data.get("history"))
         return jsonify({"answer": answer})
     except ImportError:
         return jsonify({"error": "AI packages are not installed. Run: pip install -r requirements.txt"}), 500
@@ -192,14 +192,19 @@ def lessons_file():
 
 @app.route("/api/assistant-file", methods=["POST"])
 def assistant_file():
+    import json
     uploaded = request.files.get("file")
     question = (request.form.get("question") or "Summarize this file clearly and help me study it.").strip()
+    try:
+        history = json.loads(request.form.get("history") or "[]")
+    except ValueError:
+        history = []
     if not uploaded or not uploaded.filename:
         return jsonify({"error": "No file provided"}), 400
     try:
         from google.genai import types
         from ai import MODEL, get_client
-        from assistant import ASSISTANT_RULES
+        from assistant import ASSISTANT_RULES, add_history
 
         mime = uploaded.mimetype or "application/pdf"
         if uploaded.filename.lower().endswith(".pdf"):
@@ -211,7 +216,7 @@ def assistant_file():
             config=types.GenerateContentConfig(system_instruction=ASSISTANT_RULES),
             contents=[
                 types.Part.from_bytes(data=raw, mime_type=mime),
-                question,
+                add_history(question, history),
             ],
         )
         return jsonify({"answer": response.text or ""})

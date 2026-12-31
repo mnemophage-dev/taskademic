@@ -9,6 +9,10 @@
   const els = {};
   let busy = false;
 
+  // Earlier questions and answers, sent along so the assistant can follow the chat.
+  const MAX_HISTORY = 10;
+  let chatHistory = [];
+
   function cacheElements() {
     els.messages = document.getElementById("assistant-messages");
     els.empty = document.getElementById("assistant-empty");
@@ -111,6 +115,7 @@
         const form = new FormData();
         form.append("file", activeVisual.file);
         form.append("question", question);
+        form.append("history", JSON.stringify(chatHistory));
         res = await fetch("/api/assistant-file", { method: "POST", body: form });
       } else {
         res = await fetch("/api/assistant", {
@@ -119,6 +124,7 @@
           body: JSON.stringify({
             lesson_text: ctx.text,
             question,
+            history: chatHistory,
           }),
         });
       }
@@ -128,6 +134,10 @@
       }
       if (thinking) thinking.remove();
       addMessage(data.answer || "I didn't get an answer back.", "bot");
+      if (data.answer) {
+        chatHistory.push({ role: "user", text: question }, { role: "bot", text: data.answer });
+        chatHistory = chatHistory.slice(-MAX_HISTORY);
+      }
     } catch (err) {
       if (thinking) thinking.remove();
       addMessage(err.message || "Something went wrong.", "error");
