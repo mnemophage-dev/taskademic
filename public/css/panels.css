@@ -61,7 +61,7 @@
  * ------------------------------------------------------------------------ */
 
 .side-handle {
-  position: absolute;
+  position: fixed;
   top: 50%;
   z-index: 30;
   width: 42px;
@@ -119,9 +119,9 @@
  * ------------------------------------------------------------------------ */
 
 .side-panel {
-  position: absolute;
-  top: 0;
-  bottom: 24px;
+  position: fixed;
+  top: 96px;
+  bottom: 20px;
   z-index: 20;
   width: var(--panel-width);
   display: flex;

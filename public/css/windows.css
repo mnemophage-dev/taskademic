@@ -20,10 +20,10 @@
  * ------------------------------------------------------------------------ */
 
 .tool-window {
-  position: absolute;
-  top: 0;
+  position: fixed;
+  top: 96px;
   right: var(--panel-gap);
-  bottom: 24px;
+  bottom: 20px;
   z-index: 26;
   width: min(440px, calc(100vw - 56px));
   display: flex;
