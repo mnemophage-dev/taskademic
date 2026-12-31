@@ -96,7 +96,7 @@ def generate_test_from_file():
         return jsonify({"error": "mode must be mcq, short, or long"}), 400
     try:
         from google.genai import types
-        from ai import MODEL, TEST_RULES, McqTest, TextTest, get_client
+        from ai import MODEL, TEST_RULES, McqTest, TextTest, clean_mcq_question, get_client
 
         mime = uploaded.mimetype or "application/octet-stream"
         if uploaded.filename.lower().endswith(".pdf"):
@@ -118,15 +118,12 @@ def generate_test_from_file():
         )
         result = schema_cls.model_validate_json(reply.text)
         questions = []
-        for idx, q in enumerate(result.questions[:count], start=1):
-            item = {"id": idx, **q.model_dump()}
+        for q in result.questions[:count]:
+            item = {"id": len(questions) + 1, **q.model_dump()}
             if mode == "mcq":
-                opts = [str(o) for o in item.get("options", [])][:4]
-                while len(opts) < 4:
-                    opts.append("None")
-                item["options"] = opts
-                ci = item.get("correct_index", 0)
-                item["correct_index"] = ci if ci in (0, 1, 2, 3) else 0
+                item = clean_mcq_question(item)
+                if item is None:
+                    continue
             questions.append(item)
         return jsonify({"mode": mode, "questions": questions})
     except ImportError:
