@@ -278,7 +278,7 @@
             <textarea class="test-answer-box" rows="${rows}" data-text-q="${q.id}" placeholder="${placeholder}" ${state.graded ? "disabled" : ""}>${escapeHtml(answerVal)}</textarea>
             ${gradeFeedback}
             ${
-              !state.graded
+              state.graded
                 ? `<div>
                     <button class="test-secondary-btn" type="button" data-toggle-answer="${q.id}">
                       ${revealed ? "hide sample answer" : "show sample answer"}
@@ -287,7 +287,7 @@
                 : ""
             }
             ${
-              !state.graded && revealed
+              state.graded && revealed
                 ? `<div class="test-feedback"><strong>sample answer:</strong> ${escapeHtml(q.sample_answer || "")}${points}</div>`
                 : ""
             }
@@ -357,6 +357,10 @@
   }
 
   async function gradeCurrentTest(body) {
+    // Remember which test this is, so a late grade can't land on a newer test.
+    const gradedQuestions = state.questions;
+    const isOldTest = () => state.questions !== gradedQuestions;
+
     state.grading = true;
     state.error = "";
     renderQuestions(body);
@@ -379,10 +383,13 @@
       if (!res.ok) {
         throw new Error(data.error || "Could not grade test.");
       }
+      if (isOldTest()) return;
       state.graded = data;
     } catch (err) {
+      if (isOldTest()) return;
       state.error = err.message || "Failed to grade test.";
     } finally {
+      if (isOldTest()) return;
       state.grading = false;
       renderQuestions(body);
     }
