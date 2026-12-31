@@ -144,6 +144,12 @@ html[data-theme="light"] .focus-duration input {
   color: var(--cream);
 }
 
+/* Error messages: the dark mode pink is too pale on cream. */
+html[data-theme="light"] .focus-block-error,
+html[data-theme="light"] .test-error {
+  color: #7a1810;
+}
+
 html[data-theme="light"] .assistant-context {
   background: rgba(74, 52, 34, .06);
   border-color: rgba(74, 52, 34, .14);
